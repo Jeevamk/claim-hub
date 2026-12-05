@@ -28,6 +28,11 @@ const normalizeError = (err: unknown): AppError => {
     return new AppError(400, "VALIDATION_ERROR", "Data validation failed", details);
   }
 
+  // Optimistic concurrency: someone else saved the document since it was loaded
+  if (err instanceof mongoose.Error.VersionError) {
+    return new AppError(409, "CONCURRENT_UPDATE", "This record was changed by someone else. Reload and try again.");
+  }
+
   if (err instanceof mongoose.Error.CastError) {
     return new AppError(400, "INVALID_ID", `Invalid value for ${err.path}`);
   }
