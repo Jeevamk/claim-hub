@@ -3,7 +3,10 @@ import cors from "cors";
 import helmet from "helmet";
 import { env } from "./config/env";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
+import authRoutes from "./modules/auth/auth.routes";
 import claimRoutes from "./modules/claims/claim.routes";
+import organizationRoutes from "./modules/organizations/organization.routes";
+import userRoutes from "./modules/users/user.routes";
 
 const app = express();
 
@@ -34,6 +37,9 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
+app.use("/api/auth", authRoutes);
+app.use("/api/organizations", organizationRoutes);
+app.use("/api/users", userRoutes);
 app.use("/api/claims", claimRoutes);
 
 // Must be registered after all routes

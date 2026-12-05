@@ -12,6 +12,8 @@ const envSchema = z.object({
   MONGODB_URI: z.string().min(1, "MONGODB_URI is required"),
   JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
   JWT_EXPIRES_IN: z.string().min(1).default("1d"),
+  // bcrypt work factor. Tests lower it to keep the suite fast.
+  BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(15).default(12),
   CLIENT_URL: z.url().default("http://localhost:5173"),
 });
 
