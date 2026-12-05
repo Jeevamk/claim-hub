@@ -13,7 +13,9 @@
     "predev": "npm run build --prefix ../packages/shared",
     "prebuild": "npm run build --prefix ../packages/shared",
     "pretest": "npm run build --prefix ../packages/shared",
-    "pretypecheck": "npm run build --prefix ../packages/shared"
+    "pretypecheck": "npm run build --prefix ../packages/shared",
+    "seed": "tsx src/seed/index.ts",
+    "preseed": "npm run build --prefix ../packages/shared"
   },
   "keywords": [],
   "author": "",

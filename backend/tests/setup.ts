@@ -30,7 +30,8 @@ afterEach(async () => {
 });
 
 afterAll(async () => {
-  await rm(process.env.UPLOAD_DIR!, { recursive: true, force: true });
+  // Windows can briefly report ENOTEMPTY while files are released; rm retries those errors
+  await rm(process.env.UPLOAD_DIR!, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   await mongoose.connection.dropDatabase();
   await mongoose.disconnect();
 });
