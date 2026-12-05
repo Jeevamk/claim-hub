@@ -68,6 +68,7 @@ const productFields = {
     .refine(uniqueKeys, { message: "Document keys must be unique" }),
   formId: objectIdParam.nullable(),
   fieldMapping: fieldMapping.nullable(),
+  workflowId: objectIdParam.nullable(),
 };
 
 export const productIdParams = z.object({ id: objectIdParam });
@@ -83,6 +84,7 @@ export const createProductSchema = z
     requiredDocuments: productFields.requiredDocuments.optional(),
     formId: productFields.formId.optional(),
     fieldMapping: productFields.fieldMapping.optional(),
+    workflowId: productFields.workflowId.optional(),
   })
   .refine((p) => p.coverage.deductible === undefined || p.coverage.deductible < p.coverage.maxClaimAmount, {
     message: "Deductible must be lower than the maximum claim amount",

@@ -4,16 +4,26 @@ import { AppError } from "../../utils/AppError";
 import { escapeRegex, pageMeta } from "../../utils/pagination";
 import { Form } from "../forms/form.model";
 import { getLatestVersion } from "../forms/form.service";
+import { Workflow } from "../workflows/workflow.model";
 import { checkFieldMapping, type FieldMapping } from "./fieldMapping";
 import { Product, type ProductDoc } from "./product.model";
 import type { CreateProductInput, ListProductsQuery, UpdateProductInput } from "./product.validation";
 
 /**
  * Staff see every product. Customers only see products they can actually
- * claim against: active and linked to a form.
+ * claim against: active, with a claim form and an approval workflow.
  */
 const visibilityFilter = (canManage: boolean): QueryFilter<ProductDoc> =>
-  canManage ? {} : { status: "active", formId: { $ne: null } };
+  canManage ? {} : { status: "active", formId: { $ne: null }, workflowId: { $ne: null } };
+
+/** Claims follow a published workflow version, so only published workflows can be linked. */
+const assertWorkflowLink = async (workflowId: string) => {
+  const workflow = await Workflow.findById(workflowId).select("latestVersion").lean();
+  if (!workflow) throw new AppError(422, "WORKFLOW_NOT_FOUND", "The selected workflow does not exist");
+  if (workflow.latestVersion === 0) {
+    throw new AppError(422, "WORKFLOW_NOT_PUBLISHED", "Publish the workflow before linking it to a product");
+  }
+};
 
 /** Linking a form requires a published version whose fields match the mapping. */
 const assertFormLink = async (formId: string, mapping: FieldMapping | null | undefined) => {
@@ -30,11 +40,13 @@ const assertFormLink = async (formId: string, mapping: FieldMapping | null | und
 
 export const createProduct = async (input: CreateProductInput, actorId: string) => {
   if (input.formId) await assertFormLink(input.formId, input.fieldMapping);
+  if (input.workflowId) await assertWorkflowLink(input.workflowId);
 
   const product = await Product.create({
     ...input,
     eligibilityRules: input.eligibilityRules ?? DEFAULT_ELIGIBILITY_RULES,
     formId: input.formId ?? null,
+    workflowId: input.workflowId ?? null,
     fieldMapping: input.formId ? input.fieldMapping : undefined,
     createdBy: actorId,
     updatedBy: actorId,
@@ -80,6 +92,7 @@ export const updateProduct = async (id: string, input: UpdateProductInput, actor
   if (formId && (rest.formId !== undefined || rest.fieldMapping !== undefined)) {
     await assertFormLink(formId, mapping);
   }
+  if (rest.workflowId) await assertWorkflowLink(rest.workflowId);
 
   const nextCoverage = { ...product.toObject().coverage, ...coverage };
   if (nextCoverage.deductible >= nextCoverage.maxClaimAmount) {

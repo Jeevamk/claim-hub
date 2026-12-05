@@ -8,6 +8,7 @@ import {
   createClaimableProduct,
   createProduct,
   createPublishedForm,
+  createPublishedWorkflow,
   createTwoOrganizations,
 } from "./helpers";
 
@@ -146,11 +147,12 @@ describe("linking a claim form", () => {
     const { a } = await createTwoOrganizations();
     const product = await createProduct(a.org_admin);
     const { formId, versionId } = await createPublishedForm(a.org_admin);
+    const { workflowId } = await createPublishedWorkflow(a.org_admin);
 
     await request(app)
       .patch(`/api/products/${product._id}`)
       .set("Authorization", bearer(a.org_admin))
-      .send({ formId, fieldMapping: { amount: "claimAmount", incidentDate: "incidentDate" } })
+      .send({ formId, workflowId, fieldMapping: { amount: "claimAmount", incidentDate: "incidentDate" } })
       .expect(200);
 
     const res = await request(app).get(`/api/products/${product._id}/claim-form`).set("Authorization", bearer(a.customer));
