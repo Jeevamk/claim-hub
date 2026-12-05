@@ -24,6 +24,7 @@ export const PERMISSIONS = [
   "workflow:manage",
   "workflow:publish",
   "workflow:read",
+  "rule:manage", // organization-wide business rules
   "claim:create",
   "claim:read_own", // only claims the user filed
   "claim:read_all", // every claim in the organization
@@ -57,6 +58,7 @@ const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "workflow:manage",
     "workflow:publish",
     "workflow:read",
+    "rule:manage",
     "claim:read_all",
     "claim:assign",
     "dashboard:view",
