@@ -65,5 +65,6 @@ formVersionSchema.plugin(immutablePlugin, { modelName: "FormVersion" });
 // Two admins publishing at the same moment cannot both create "version 3"
 formVersionSchema.index({ formId: 1, version: 1 }, { unique: true });
 
-export type FormVersionDoc = InferSchemaType<typeof formVersionSchema> & { _id: Types.ObjectId; schema: FormSchema };
+// Omit the Mixed (any) field first, otherwise "any & FormSchema" collapses to any
+export type FormVersionDoc = Omit<InferSchemaType<typeof formVersionSchema>, "schema"> & { _id: Types.ObjectId; schema: FormSchema };
 export const FormVersion = model("FormVersion", formVersionSchema);

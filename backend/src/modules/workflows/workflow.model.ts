@@ -55,7 +55,8 @@ workflowVersionSchema.plugin(tenantPlugin);
 workflowVersionSchema.plugin(immutablePlugin, { modelName: "WorkflowVersion" });
 workflowVersionSchema.index({ workflowId: 1, version: 1 }, { unique: true });
 
-export type WorkflowVersionDoc = InferSchemaType<typeof workflowVersionSchema> & {
+// Omit the Mixed (any) field first, otherwise "any & WorkflowDefinition" collapses to any
+export type WorkflowVersionDoc = Omit<InferSchemaType<typeof workflowVersionSchema>, "definition"> & {
   _id: Types.ObjectId;
   definition: WorkflowDefinition;
 };
