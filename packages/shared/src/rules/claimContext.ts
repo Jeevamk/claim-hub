@@ -10,7 +10,7 @@ export type InsuranceType = (typeof INSURANCE_TYPES)[number];
 export const DOCUMENT_MIME_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp"] as const;
 export type DocumentMimeType = (typeof DOCUMENT_MIME_TYPES)[number];
 
-export type VariableType = "number" | "date" | "text" | "boolean";
+export type VariableType = "number" | "date" | "text" | "boolean" | "list";
 
 /**
  * Variables that product, workflow and business rules can read, besides
@@ -49,7 +49,9 @@ export type VariableCatalog = Record<string, Record<string, VariableType>>;
 
 /**
  * Workflows decide while a claim is being processed, so their rules can also
- * read processing facts such as document verification.
+ * read processing facts: document verification, and the flags and priority
+ * set by business rules at submission. Business rules decide facts
+ * ("this claim needs senior approval"); workflows decide routing on them.
  */
 export const WORKFLOW_CONTEXT_VARIABLES = {
   ...CLAIM_CONTEXT_VARIABLES,
@@ -57,8 +59,13 @@ export const WORKFLOW_CONTEXT_VARIABLES = {
     ...CLAIM_CONTEXT_VARIABLES.claim,
     documentsPending: "number",
     allDocumentsVerified: "boolean",
+    flags: "list", // e.g. contains(claim.flags, "senior_approval")
+    priority: "text", // low | normal | high | urgent
   },
 } as const satisfies VariableCatalog;
+
+export const CLAIM_PRIORITIES = ["low", "normal", "high", "urgent"] as const;
+export type ClaimPriority = (typeof CLAIM_PRIORITIES)[number];
 
 /**
  * Validates a rule expression written against the claim context: structure

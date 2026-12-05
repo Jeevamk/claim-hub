@@ -9,8 +9,11 @@ import { expressionSchema, fieldKeySchema } from "../forms/schema";
  *                                                   └──────────────────────────────▶ approved
  */
 
-/** Staff roles that can be assigned to a stage. */
-export const WORKFLOW_ROLES = ["claims_officer", "reviewer", "org_admin"] as const;
+/**
+ * Staff roles that can be assigned to a stage. Organization admins are
+ * deliberately excluded: whoever designs the approval rules does not approve claims.
+ */
+export const WORKFLOW_ROLES = ["claims_officer", "reviewer"] as const;
 export type WorkflowRole = (typeof WORKFLOW_ROLES)[number];
 
 /** Terminal outcomes a route can lead to instead of another stage. */
