@@ -5,6 +5,11 @@ import type { Role } from "../src/modules/auth/permissions";
 import { Organization } from "../src/modules/organizations/organization.model";
 import { User } from "../src/modules/users/user.model";
 import { signAccessToken } from "../src/utils/jwt";
+import type { FormSchema } from "@claimhub/shared";
+import * as formService from "../src/modules/forms/form.service";
+import * as policyService from "../src/modules/policies/policy.service";
+import * as productService from "../src/modules/products/product.service";
+import type { CreateProductInput } from "../src/modules/products/product.validation";
 
 export const PASSWORD = "Password123!";
 const passwordHash = bcrypt.hashSync(PASSWORD, 4);
@@ -59,3 +64,68 @@ export const createTwoOrganizations = async () => {
     superAdmin: await createUser({ role: "super_admin" }),
   };
 };
+
+/* ---------------------------------------------------------------------- *
+ * Product / form / policy factories (go through the real services)
+ * ---------------------------------------------------------------------- */
+
+export const claimFormSchema = (): FormSchema => ({
+  sections: [
+    {
+      key: "incident",
+      title: "Incident",
+      fields: [
+        { key: "incidentDate", label: "Incident date", type: "date", required: true },
+        { key: "claimAmount", label: "Claim amount", type: "number", required: true, min: 0 },
+        { key: "description", label: "Description", type: "textarea" },
+      ],
+    },
+  ],
+});
+
+type Actor = { _id: Types.ObjectId; organizationId?: Types.ObjectId | null };
+const inOrgOf = <T>(actor: Actor, fn: () => Promise<T>) => runInOrganization(String(actor.organizationId), fn);
+
+/** Creates a form and publishes its first version. */
+export const createPublishedForm = (admin: Actor, schema: FormSchema = claimFormSchema()) =>
+  inOrgOf(admin, async () => {
+    const { form } = await formService.createForm({ name: `Claim form ${next()}`, schema }, String(admin._id));
+    const id = String((form as { _id: Types.ObjectId })._id);
+    const version = await formService.publishForm(id, { revision: 1 }, String(admin._id));
+    return { formId: id, versionId: String(version._id) };
+  });
+
+export const createProduct = (admin: Actor, overrides: Partial<CreateProductInput> = {}) =>
+  inOrgOf(admin, () =>
+    productService.createProduct(
+      {
+        name: `Product ${next()}`,
+        code: `P-${next()}`,
+        insuranceType: "vehicle",
+        coverage: { maxClaimAmount: 10000 },
+        ...overrides,
+      },
+      String(admin._id),
+    ),
+  );
+
+/** An active product linked to a freshly published claim form. */
+export const createClaimableProduct = async (admin: Actor) => {
+  const { formId } = await createPublishedForm(admin);
+  const product = await createProduct(admin, { formId, fieldMapping: { amount: "claimAmount", incidentDate: "incidentDate" } });
+  return { product, formId };
+};
+
+export const createPolicy = (admin: Actor, customer: { _id: Types.ObjectId }, productId: Types.ObjectId | string) =>
+  inOrgOf(admin, () =>
+    policyService.createPolicy(
+      {
+        customerId: String(customer._id),
+        productId: String(productId),
+        startDate: "2026-01-01",
+        endDate: "2026-12-31",
+        sumInsured: 20000,
+      },
+      String(admin._id),
+    ),
+  );
