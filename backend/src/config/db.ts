@@ -1,11 +1,11 @@
 import mongoose from "mongoose";
+import { env } from "./env";
 
-export const connectDB = async (): Promise<void> => {
-  const uri = process.env.MONGODB_URI;
+let listenersAttached = false;
 
-  if (!uri) {
-    throw new Error("MONGODB_URI is not defined in environment variables");
-  }
+const attachConnectionListeners = () => {
+  if (listenersAttached) return;
+  listenersAttached = true;
 
   mongoose.connection.on("connected", () => {
     console.log(`MongoDB connected: ${mongoose.connection.host}`);
@@ -18,7 +18,14 @@ export const connectDB = async (): Promise<void> => {
   mongoose.connection.on("disconnected", () => {
     console.warn("MongoDB disconnected");
   });
+};
 
+export const connectDB = async (uri: string = env.MONGODB_URI): Promise<void> => {
+  // Silently drop query filter keys that are not defined in the schema
+  // (stops arbitrary user-supplied fields from reaching MongoDB filters)
+  mongoose.set("strictQuery", true);
+
+  attachConnectionListeners();
   await mongoose.connect(uri);
 };
 
