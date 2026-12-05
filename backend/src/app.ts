@@ -3,12 +3,15 @@ import cors from "cors";
 import helmet from "helmet";
 import { env } from "./config/env";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
+import auditRoutes from "./modules/audit/audit.routes";
 import authRoutes from "./modules/auth/auth.routes";
 import claimRoutes from "./modules/claims/claim.routes";
 import formRoutes from "./modules/forms/form.routes";
+import notificationRoutes from "./modules/notifications/notification.routes";
 import organizationRoutes from "./modules/organizations/organization.routes";
 import policyRoutes from "./modules/policies/policy.routes";
 import productRoutes from "./modules/products/product.routes";
+import businessRuleRoutes from "./modules/rules/businessRule.routes";
 import userRoutes from "./modules/users/user.routes";
 import workflowRoutes from "./modules/workflows/workflow.routes";
 
@@ -48,7 +51,10 @@ app.use("/api/forms", formRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/policies", policyRoutes);
 app.use("/api/workflows", workflowRoutes);
+app.use("/api/business-rules", businessRuleRoutes);
 app.use("/api/claims", claimRoutes);
+app.use("/api/notifications", notificationRoutes);
+app.use("/api/audit-logs", auditRoutes);
 
 // Must be registered after all routes
 app.use(notFoundHandler);

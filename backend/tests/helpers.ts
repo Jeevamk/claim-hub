@@ -5,7 +5,9 @@ import type { Role } from "../src/modules/auth/permissions";
 import { Organization } from "../src/modules/organizations/organization.model";
 import { User } from "../src/modules/users/user.model";
 import { signAccessToken } from "../src/utils/jwt";
-import type { FormSchema, WorkflowDefinitionInput } from "@claimhub/shared";
+import { addDays, toIsoDate, type FormSchema, type WorkflowDefinitionInput } from "@claimhub/shared";
+import request from "supertest";
+import app from "../src/app";
 import * as formService from "../src/modules/forms/form.service";
 import * as policyService from "../src/modules/policies/policy.service";
 import * as productService from "../src/modules/products/product.service";
@@ -137,10 +139,80 @@ export const createPolicy = (admin: Actor, customer: { _id: Types.ObjectId }, pr
       {
         customerId: String(customer._id),
         productId: String(productId),
-        startDate: "2026-01-01",
-        endDate: "2026-12-31",
+        // Relative to today so date-based eligibility rules keep passing whenever tests run
+        startDate: daysFromToday(-180),
+        endDate: daysFromToday(180),
         sumInsured: 20000,
       },
       String(admin._id),
     ),
   );
+
+/* ---------------------------------------------------------------------- *
+ * Claims
+ * ---------------------------------------------------------------------- */
+
+export const daysFromToday = (days: number) => addDays(toIsoDate(new Date()), days);
+
+const op = (name: string, ...args: unknown[]) => ({ op: name, args }) as never;
+
+/**
+ * Officer triage; claims flagged "senior_approval" by a business rule go on
+ * to a stage needing two different reviewers. Triage escalates to reviewers after 48h.
+ */
+export const STANDARD_WORKFLOW: WorkflowDefinitionInput = {
+  entry: [{ to: "triage" }],
+  stages: [
+    {
+      key: "triage",
+      name: "Officer review",
+      assigneeRoles: ["claims_officer"],
+      onApprove: [
+        { when: op("contains", { var: "claim.flags" }, "senior_approval"), to: "senior", label: "Needs senior approval" },
+        { to: "approved" },
+      ],
+      slaHours: 24,
+      escalation: { afterHours: 48, toRoles: ["reviewer"] },
+    },
+    { key: "senior", name: "Senior approval", assigneeRoles: ["reviewer"], requiredApprovals: 2, onApprove: [{ to: "approved" }] },
+  ],
+};
+
+export const validAnswers = (overrides: Record<string, unknown> = {}) => ({
+  incidentDate: daysFromToday(-5),
+  claimAmount: 4000,
+  description: "Rear-ended while waiting at a junction",
+  ...overrides,
+});
+
+/** Two organizations, a claimable product in org A, and a policy for org A's customer. */
+export const setupClaims = async (definition: WorkflowDefinitionInput = STANDARD_WORKFLOW) => {
+  const orgs = await createTwoOrganizations();
+  const reviewer2 = await createUser({ role: "reviewer", organizationId: orgs.orgA._id });
+  const { product, formId, workflowId } = await createClaimableProduct(orgs.a.org_admin, definition);
+  const policy = await createPolicy(orgs.a.org_admin, orgs.a.customer, product._id);
+  return { ...orgs, reviewer2, product, formId, workflowId, policy };
+};
+
+type AnyUser = { _id: Types.ObjectId };
+
+/** Small HTTP client acting as one user. */
+export const as = (user: AnyUser) => ({
+  get: (path: string) => request(app).get(path).set("Authorization", bearer(user)),
+  post: (path: string, body?: object) => request(app).post(path).set("Authorization", bearer(user)).send(body),
+  patch: (path: string, body?: object) => request(app).patch(path).set("Authorization", bearer(user)).send(body),
+  put: (path: string, body?: object) => request(app).put(path).set("Authorization", bearer(user)).send(body),
+  delete: (path: string) => request(app).delete(path).set("Authorization", bearer(user)),
+});
+
+/** Creates a draft, fills it in and submits it. Returns the submitted claim. */
+export const submitClaim = async (customer: AnyUser, policyId: unknown, answers = validAnswers()) => {
+  const draft = await as(customer).post("/api/claims", { policyId: String(policyId) });
+  if (draft.status !== 201) throw new Error(`draft failed: ${JSON.stringify(draft.body)}`);
+  const id = draft.body.data._id as string;
+  const saved = await as(customer).patch(`/api/claims/${id}/answers`, { answers });
+  if (saved.status !== 200) throw new Error(`answers failed: ${JSON.stringify(saved.body)}`);
+  const submitted = await as(customer).post(`/api/claims/${id}/submit`);
+  if (submitted.status !== 200) throw new Error(`submit failed: ${JSON.stringify(submitted.body)}`);
+  return submitted.body.data as { _id: string; status: string; claimNumber: string; [key: string]: unknown };
+};
