@@ -1,6 +1,9 @@
 /// <reference path="./vitest.d.ts" />
 import { afterAll, afterEach, beforeAll, inject } from "vitest";
 import mongoose from "mongoose";
+import os from "node:os";
+import path from "node:path";
+import { rm } from "node:fs/promises";
 
 // Set before any app module is imported, because src/config/env.ts validates on load.
 process.env.NODE_ENV = "test";
@@ -9,6 +12,8 @@ process.env.JWT_SECRET = "test-secret-that-is-at-least-32-characters-long";
 process.env.JWT_EXPIRES_IN = "1h";
 process.env.CLIENT_URL = "http://localhost:5173";
 process.env.BCRYPT_ROUNDS = "4";
+process.env.UPLOAD_DIR = path.join(os.tmpdir(), `claimhub-test-uploads-${process.env.VITEST_POOL_ID ?? "0"}`);
+process.env.MAX_UPLOAD_MB = "1";
 
 beforeAll(async () => {
   // Test files run in parallel workers: give each worker its own database.
@@ -25,6 +30,7 @@ afterEach(async () => {
 });
 
 afterAll(async () => {
+  await rm(process.env.UPLOAD_DIR!, { recursive: true, force: true });
   await mongoose.connection.dropDatabase();
   await mongoose.disconnect();
 });
