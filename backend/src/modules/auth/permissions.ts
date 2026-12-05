@@ -15,6 +15,9 @@ export const PERMISSIONS = [
   "user:read",
   "product:manage",
   "product:read",
+  "policy:manage", // issue, change and cancel customer policies
+  "policy:read", // every policy in the organization
+  "policy:read_own", // only the customer's own policies
   "form:manage",
   "form:publish",
   "form:read",
@@ -46,6 +49,8 @@ const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "user:read",
     "product:manage",
     "product:read",
+    "policy:manage",
+    "policy:read",
     "form:manage",
     "form:publish",
     "form:read",
@@ -62,6 +67,7 @@ const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   claims_officer: [
     "organization:read",
     "product:read",
+    "policy:read",
     "form:read",
     "workflow:read",
     "claim:read_all",
@@ -77,6 +83,7 @@ const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   reviewer: [
     "organization:read",
     "product:read",
+    "policy:read",
     "form:read",
     "workflow:read",
     "claim:read_all",
@@ -88,6 +95,7 @@ const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   customer: [
     "organization:read",
     "product:read",
+    "policy:read_own",
     "form:read",
     "claim:create",
     "claim:read_own",
