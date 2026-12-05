@@ -10,7 +10,7 @@ export type InsuranceType = (typeof INSURANCE_TYPES)[number];
 export const DOCUMENT_MIME_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp"] as const;
 export type DocumentMimeType = (typeof DOCUMENT_MIME_TYPES)[number];
 
-type VariableType = "number" | "date" | "text";
+export type VariableType = "number" | "date" | "text" | "boolean";
 
 /**
  * Variables that product, workflow and business rules can read, besides
@@ -46,6 +46,19 @@ export interface ClaimContext {
 }
 
 export type VariableCatalog = Record<string, Record<string, VariableType>>;
+
+/**
+ * Workflows decide while a claim is being processed, so their rules can also
+ * read processing facts such as document verification.
+ */
+export const WORKFLOW_CONTEXT_VARIABLES = {
+  ...CLAIM_CONTEXT_VARIABLES,
+  claim: {
+    ...CLAIM_CONTEXT_VARIABLES.claim,
+    documentsPending: "number",
+    allDocumentsVerified: "boolean",
+  },
+} as const satisfies VariableCatalog;
 
 /**
  * Validates a rule expression written against the claim context: structure
