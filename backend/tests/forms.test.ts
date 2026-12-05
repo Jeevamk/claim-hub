@@ -72,7 +72,7 @@ describe("form drafts", () => {
     const res = await saveDraft(form._id, { sections: "nope" }, 1);
 
     expect(res.status).toBe(400);
-    expect(res.body.error.code).toBe("INVALID_FORM_SCHEMA");
+    expect(res.body.error.code).toBe("INVALID_FORM_DEFINITION");
   });
 
   it("rejects a save based on a stale revision (no lost updates)", async () => {

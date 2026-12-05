@@ -1,4 +1,4 @@
-import { model, Schema, type InferSchemaType } from "mongoose";
+import { model, Schema, type InferSchemaType, type Types } from "mongoose";
 import type { FormSchema } from "@claimhub/shared";
 import { immutablePlugin } from "../../plugins/immutablePlugin";
 import { organizationField, tenantPlugin } from "../../plugins/tenantPlugin";
@@ -65,5 +65,5 @@ formVersionSchema.plugin(immutablePlugin, { modelName: "FormVersion" });
 // Two admins publishing at the same moment cannot both create "version 3"
 formVersionSchema.index({ formId: 1, version: 1 }, { unique: true });
 
-export type FormVersionDoc = InferSchemaType<typeof formVersionSchema> & { schema: FormSchema };
+export type FormVersionDoc = InferSchemaType<typeof formVersionSchema> & { _id: Types.ObjectId; schema: FormSchema };
 export const FormVersion = model("FormVersion", formVersionSchema);
