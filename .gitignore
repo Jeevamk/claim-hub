@@ -7,6 +7,9 @@ node_modules/
 .env.*
 !.env.example
 
+# Uploaded claim documents (local storage driver)
+uploads/
+
 # Build output
 dist/
 build/
