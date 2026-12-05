@@ -1,0 +1,37 @@
+import dotenv from "dotenv";
+import { z } from "zod";
+
+// Tests provide their own environment; never let a developer's .env leak into them.
+if (process.env.NODE_ENV !== "test") {
+  dotenv.config({ quiet: true });
+}
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  PORT: z.coerce.number().int().positive().default(5000),
+  MONGODB_URI: z.string().min(1, "MONGODB_URI is required"),
+  JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
+  JWT_EXPIRES_IN: z.string().min(1).default("1d"),
+  CLIENT_URL: z.url().default("http://localhost:5173"),
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+/**
+ * Validates raw environment variables. Fails fast with every problem listed,
+ * so a misconfigured deployment crashes at boot instead of at the first request.
+ */
+export const parseEnv = (source: NodeJS.ProcessEnv): Env => {
+  const result = envSchema.safeParse(source);
+
+  if (!result.success) {
+    const problems = result.error.issues
+      .map((issue) => `  - ${issue.path.join(".")}: ${issue.message}`)
+      .join("\n");
+    throw new Error(`Invalid environment configuration:\n${problems}`);
+  }
+
+  return result.data;
+};
+
+export const env = parseEnv(process.env);
