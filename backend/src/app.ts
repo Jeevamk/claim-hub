@@ -5,7 +5,10 @@ import { env } from "./config/env";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import authRoutes from "./modules/auth/auth.routes";
 import claimRoutes from "./modules/claims/claim.routes";
+import formRoutes from "./modules/forms/form.routes";
 import organizationRoutes from "./modules/organizations/organization.routes";
+import policyRoutes from "./modules/policies/policy.routes";
+import productRoutes from "./modules/products/product.routes";
 import userRoutes from "./modules/users/user.routes";
 
 const app = express();
@@ -40,6 +43,9 @@ app.get("/api/health", (_req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/organizations", organizationRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/forms", formRoutes);
+app.use("/api/products", productRoutes);
+app.use("/api/policies", policyRoutes);
 app.use("/api/claims", claimRoutes);
 
 // Must be registered after all routes
