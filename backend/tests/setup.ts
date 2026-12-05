@@ -8,12 +8,15 @@ process.env.MONGODB_URI = inject("mongoUri");
 process.env.JWT_SECRET = "test-secret-that-is-at-least-32-characters-long";
 process.env.JWT_EXPIRES_IN = "1h";
 process.env.CLIENT_URL = "http://localhost:5173";
+process.env.BCRYPT_ROUNDS = "4";
 
 beforeAll(async () => {
   // Test files run in parallel workers: give each worker its own database.
   await mongoose.connect(inject("mongoUri"), {
     dbName: `claimhub_test_${process.env.VITEST_POOL_ID ?? "0"}`,
   });
+  // Build unique indexes up front so duplicate-key tests are deterministic
+  await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
 });
 
 afterEach(async () => {
