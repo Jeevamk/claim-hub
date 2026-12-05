@@ -18,4 +18,7 @@ export {
   type ValidationMode,
 } from "./forms/engine";
 
+// Claim context: variables and helpers for product, workflow and business rules
+export * from "./rules/claimContext";
+
 export { isIsoDate, toIsoDate, daysBetween, addDays } from "./dates";
