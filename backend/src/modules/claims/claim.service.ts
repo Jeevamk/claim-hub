@@ -9,6 +9,7 @@ import { getLatestVersion as getLatestFormVersion } from "../forms/form.service"
 import { notify, staffWithRoles } from "../notifications/notification.service";
 import { Policy } from "../policies/policy.model";
 import { Product } from "../products/product.model";
+import { User } from "../users/user.model";
 import { checkFileAnswers, missingDocuments, resolveRequiredDocuments } from "../documents/document.requirements";
 import { applyBusinessRules } from "../rules/businessRule.service";
 import { WorkflowVersion, type WorkflowVersionDoc } from "../workflows/workflow.model";
@@ -284,7 +285,14 @@ export const listClaims = async (query: ListClaimsQuery, actor: ClaimActor) => {
   if (query.from || query.to) {
     filter.submittedAt = { ...(query.from && { $gte: query.from }), ...(query.to && { $lte: query.to }) };
   }
-  if (query.search) filter.claimNumber = new RegExp(escapeRegex(query.search), "i");
+  if (query.search) {
+    // Claim number for everyone; staff can also search by customer name or email
+    const pattern = new RegExp(escapeRegex(query.search), "i");
+    const customers = actor.canReadAll
+      ? await User.find({ role: "customer", $or: [{ name: pattern }, { email: pattern }] }).select("_id").limit(200).lean()
+      : [];
+    filter.$or = [{ claimNumber: pattern }, ...(customers.length ? [{ customerId: { $in: customers.map((c) => c._id) } }] : [])];
+  }
   if (query.queue === "actionable") {
     filter.status = "in_review";
     filter.actionableRoles = actor.role;

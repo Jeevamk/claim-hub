@@ -135,6 +135,19 @@ describe("claim visibility", () => {
     expect(reviewerQueue.body.meta.total).toBe(0);
   });
 
+  it("lets staff search by claim number or customer name, with server-side paging", async () => {
+    const { a, policy } = await setupClaims();
+    const first = await submitClaim(a.customer, policy._id);
+    await submitClaim(a.customer, policy._id);
+    const officer = as(a.claims_officer);
+
+    const byNumber = await officer.get(`/api/claims?search=${first.claimNumber}`);
+    const byCustomer = await officer.get(`/api/claims?search=${encodeURIComponent(a.customer.name)}&limit=1&sort=-submittedAt`);
+
+    expect(byNumber.body.data.map((c: { _id: string }) => c._id)).toEqual([first._id]);
+    expect(byCustomer.body.meta).toMatchObject({ total: 2, limit: 1, totalPages: 2 });
+  });
+
   it("hides internal timeline entries from customers", async () => {
     const { a, policy } = await setupClaims();
     const claim = await submitClaim(a.customer, policy._id);
