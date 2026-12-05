@@ -66,6 +66,8 @@ const claimSchema = new Schema(
     flags: [{ type: String }],
     priority: { type: String, enum: CLAIM_PRIORITIES, required: true, default: "normal" },
     extraDocuments: [{ _id: false, key: String, label: String }],
+    /** Product documents that applied when the claim was submitted (snapshot) */
+    requiredDocuments: [{ _id: false, key: String, label: String }],
 
     eligibility: {
       type: new Schema(

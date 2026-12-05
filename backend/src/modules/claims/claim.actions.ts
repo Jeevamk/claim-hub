@@ -82,7 +82,7 @@ export const applyClaimAction = (id: string, request: ClaimActionRequest, actor:
 
     const context = withProcessingFacts(
       buildClaimContext({ amount, incidentDate, filedDate: toIsoDate(claim.submittedAt ?? now), answers, policy, product }),
-      { flags: claim.flags, priority: claim.priority, ...(await documentFacts(claim._id, session)) },
+      { flags: claim.flags, priority: claim.priority, ...(await documentFacts(claim.toObject(), session)) },
     );
 
     const engineAction = request.type === "provide_info" ? { type: "provide_info" as const } : request;

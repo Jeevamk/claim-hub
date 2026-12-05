@@ -55,11 +55,5 @@ export const mappedFacts = (
     mapping?.incidentDate && typeof answers[mapping.incidentDate] === "string" ? (answers[mapping.incidentDate] as string) : null,
 });
 
-/**
- * Facts about the claim's documents, read by workflow conditions such as
- * "all documents verified". The documents module supplies real values.
- */
-export const documentFacts = async (_claimId: unknown, _session?: ClientSession) => ({
-  documentsPending: 0,
-  allDocumentsVerified: true,
-});
+/** Document facts for workflow conditions such as "all documents verified". */
+export { documentFacts } from "../documents/document.requirements";

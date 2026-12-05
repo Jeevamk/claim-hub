@@ -9,6 +9,7 @@ import { getLatestVersion as getLatestFormVersion } from "../forms/form.service"
 import { notify, staffWithRoles } from "../notifications/notification.service";
 import { Policy } from "../policies/policy.model";
 import { Product } from "../products/product.model";
+import { checkFileAnswers, missingDocuments, resolveRequiredDocuments } from "../documents/document.requirements";
 import { applyBusinessRules } from "../rules/businessRule.service";
 import { WorkflowVersion, type WorkflowVersionDoc } from "../workflows/workflow.model";
 import { getLatestVersion as getLatestWorkflowVersion } from "../workflows/workflow.service";
@@ -165,12 +166,26 @@ export const submitClaim = async (id: string, actor: ClaimActor, now = new Date(
       throw new AppError(422, "NOT_ELIGIBLE", "This claim does not meet the product's eligibility rules", eligibility.failures);
     }
 
+    // Every form file field must point at documents uploaded to this claim
+    const fileErrors = await checkFileAnswers(schema, validation.data, claim._id, session);
+    if (fileErrors.length) throw validationFailed(fileErrors);
+
+    const requiredDocuments = resolveRequiredDocuments(product.requiredDocuments, context);
+    const missing = await missingDocuments(claim._id, requiredDocuments, session);
+    if (missing.length) {
+      throw new AppError(422, "MISSING_DOCUMENTS", "Upload the required documents before submitting", missing);
+    }
+
     const rules = await applyBusinessRules(product._id, context, session);
 
     const workflowVersion = product.workflowId ? await getLatestWorkflowVersion(product.workflowId) : null;
     if (!workflowVersion) throw new AppError(422, "PRODUCT_NOT_ACCEPTING_CLAIMS", "This product has no published workflow");
 
-    const facts = { flags: rules.flags, priority: rules.priority, ...(await documentFacts(claim._id, session)) };
+    const facts = {
+      flags: rules.flags,
+      priority: rules.priority,
+      ...(await documentFacts({ _id: claim._id, requiredDocuments, extraDocuments: rules.extraDocuments }, session)),
+    };
     const { state, event } = startWorkflow(workflowVersion.definition, withProcessingFacts(context, facts), { now });
     const decided = state.status === "approved" || state.status === "rejected";
 
@@ -187,6 +202,7 @@ export const submitClaim = async (id: string, actor: ClaimActor, now = new Date(
       flags: rules.flags,
       priority: rules.priority,
       extraDocuments: rules.extraDocuments,
+      requiredDocuments,
       eligibility,
       submittedAt: now,
       ...stageFields(workflowVersion.definition, state),
