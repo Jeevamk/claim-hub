@@ -10,6 +10,7 @@ import organizationRoutes from "./modules/organizations/organization.routes";
 import policyRoutes from "./modules/policies/policy.routes";
 import productRoutes from "./modules/products/product.routes";
 import userRoutes from "./modules/users/user.routes";
+import workflowRoutes from "./modules/workflows/workflow.routes";
 
 const app = express();
 
@@ -46,6 +47,7 @@ app.use("/api/users", userRoutes);
 app.use("/api/forms", formRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/policies", policyRoutes);
+app.use("/api/workflows", workflowRoutes);
 app.use("/api/claims", claimRoutes);
 
 // Must be registered after all routes

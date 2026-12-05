@@ -5,10 +5,11 @@ import type { Role } from "../src/modules/auth/permissions";
 import { Organization } from "../src/modules/organizations/organization.model";
 import { User } from "../src/modules/users/user.model";
 import { signAccessToken } from "../src/utils/jwt";
-import type { FormSchema } from "@claimhub/shared";
+import type { FormSchema, WorkflowDefinitionInput } from "@claimhub/shared";
 import * as formService from "../src/modules/forms/form.service";
 import * as policyService from "../src/modules/policies/policy.service";
 import * as productService from "../src/modules/products/product.service";
+import * as workflowService from "../src/modules/workflows/workflow.service";
 import type { CreateProductInput } from "../src/modules/products/product.validation";
 
 export const PASSWORD = "Password123!";
@@ -109,11 +110,25 @@ export const createProduct = (admin: Actor, overrides: Partial<CreateProductInpu
     ),
   );
 
-/** An active product linked to a freshly published claim form. */
-export const createClaimableProduct = async (admin: Actor) => {
+/** Creates a workflow (the starter one unless given) and publishes version 1. */
+export const createPublishedWorkflow = (admin: Actor, definition?: WorkflowDefinitionInput) =>
+  inOrgOf(admin, async () => {
+    const { workflow } = await workflowService.createWorkflow({ name: `Workflow ${next()}`, definition }, String(admin._id));
+    const id = String((workflow as { _id: Types.ObjectId })._id);
+    const version = await workflowService.publishWorkflow(id, { revision: 1 }, String(admin._id));
+    return { workflowId: id, versionId: String(version._id) };
+  });
+
+/** An active product with a published claim form and a published workflow. */
+export const createClaimableProduct = async (admin: Actor, definition?: WorkflowDefinitionInput) => {
   const { formId } = await createPublishedForm(admin);
-  const product = await createProduct(admin, { formId, fieldMapping: { amount: "claimAmount", incidentDate: "incidentDate" } });
-  return { product, formId };
+  const { workflowId } = await createPublishedWorkflow(admin, definition);
+  const product = await createProduct(admin, {
+    formId,
+    workflowId,
+    fieldMapping: { amount: "claimAmount", incidentDate: "incidentDate" },
+  });
+  return { product, formId, workflowId };
 };
 
 export const createPolicy = (admin: Actor, customer: { _id: Types.ObjectId }, productId: Types.ObjectId | string) =>
