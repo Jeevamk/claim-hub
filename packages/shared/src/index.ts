@@ -21,4 +21,9 @@ export {
 // Claim context: variables and helpers for product, workflow and business rules
 export * from "./rules/claimContext";
 
+// Workflows: definition, static analysis and the approval state machine
+export * from "./workflows/schema";
+export { analyzeWorkflow, type WorkflowIssue, type WorkflowAnalysis } from "./workflows/analyze";
+export * from "./workflows/engine";
+
 export { isIsoDate, toIsoDate, daysBetween, addDays } from "./dates";
