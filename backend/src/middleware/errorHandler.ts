@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler, RequestHandler } from "express";
 import mongoose from "mongoose";
+import multer from "multer";
 import { ZodError } from "zod";
 import { env } from "../config/env";
 import { AppError } from "../utils/AppError";
@@ -26,6 +27,13 @@ const normalizeError = (err: unknown): AppError => {
   if (err instanceof mongoose.Error.ValidationError) {
     const details = Object.values(err.errors).map((e) => ({ path: e.path, message: e.message }));
     return new AppError(400, "VALIDATION_ERROR", "Data validation failed", details);
+  }
+
+  // File upload limits (multer)
+  if (err instanceof multer.MulterError) {
+    return err.code === "LIMIT_FILE_SIZE"
+      ? new AppError(413, "FILE_TOO_LARGE", "The file is larger than the upload limit")
+      : new AppError(400, "INVALID_UPLOAD", `Upload rejected: ${err.message}`);
   }
 
   // Optimistic concurrency: someone else saved the document since it was loaded

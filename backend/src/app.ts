@@ -6,6 +6,7 @@ import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import auditRoutes from "./modules/audit/audit.routes";
 import authRoutes from "./modules/auth/auth.routes";
 import claimRoutes from "./modules/claims/claim.routes";
+import documentRoutes from "./modules/documents/document.routes";
 import formRoutes from "./modules/forms/form.routes";
 import notificationRoutes from "./modules/notifications/notification.routes";
 import organizationRoutes from "./modules/organizations/organization.routes";
@@ -55,6 +56,8 @@ app.use("/api/business-rules", businessRuleRoutes);
 app.use("/api/claims", claimRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/audit-logs", auditRoutes);
+// Document routes span /api/claims/:id/documents and /api/documents/:id
+app.use("/api", documentRoutes);
 
 // Must be registered after all routes
 app.use(notFoundHandler);

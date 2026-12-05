@@ -9,6 +9,7 @@ export const NOTIFICATION_TYPES = [
   "info_requested",
   "info_provided",
   "claim_escalated",
+  "document_rejected",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
