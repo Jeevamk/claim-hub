@@ -2,6 +2,9 @@
 import { env } from "./config/env";
 import app from "./app";
 import { connectDB, disconnectDB } from "./config/db";
+import { escalateOverdueClaims } from "./modules/claims/claim.actions";
+
+const ESCALATION_INTERVAL_MS = 5 * 60 * 1000;
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -14,6 +17,14 @@ const startServer = async () => {
       console.log(`ClaimHub API running on port ${env.PORT}`);
       console.log(`Environment: ${env.NODE_ENV}`);
     });
+
+    // Automatic SLA escalation. A single instance is assumed; with several,
+    // this would move to a job queue with a distributed lock.
+    const escalationTimer = setInterval(() => {
+      escalateOverdueClaims()
+        .then((count) => count && console.log(`Escalated ${count} overdue claim(s)`))
+        .catch((error) => console.error("Escalation run failed:", error));
+    }, ESCALATION_INTERVAL_MS);
 
     server.on("error", (error) => {
       console.error("Server startup error:", error);
@@ -33,6 +44,7 @@ const startServer = async () => {
         process.exit(1);
       }, SHUTDOWN_TIMEOUT_MS).unref();
 
+      clearInterval(escalationTimer);
       server.close(async () => {
         await disconnectDB();
         process.exit(0);
