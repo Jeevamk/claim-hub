@@ -12,6 +12,7 @@ import notificationRoutes from "./modules/notifications/notification.routes";
 import organizationRoutes from "./modules/organizations/organization.routes";
 import policyRoutes from "./modules/policies/policy.routes";
 import productRoutes from "./modules/products/product.routes";
+import { dashboardRoutes, reportRoutes } from "./modules/reports/report.routes";
 import businessRuleRoutes from "./modules/rules/businessRule.routes";
 import userRoutes from "./modules/users/user.routes";
 import workflowRoutes from "./modules/workflows/workflow.routes";
@@ -56,6 +57,8 @@ app.use("/api/business-rules", businessRuleRoutes);
 app.use("/api/claims", claimRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/audit-logs", auditRoutes);
+app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/reports", reportRoutes);
 // Document routes span /api/claims/:id/documents and /api/documents/:id
 app.use("/api", documentRoutes);
 
