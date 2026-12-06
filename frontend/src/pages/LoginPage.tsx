@@ -5,7 +5,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ErrorAlert } from "@/components/ui/feedback";
-import { Field, Input } from "@/components/ui/input";
+import { Field, Input, PasswordInput } from "@/components/ui/input";
 import { Logo } from "@/layout/Logo";
 import { ThemeToggle } from "@/layout/Topbar";
 import { errorMessage } from "@/lib/api";
@@ -69,9 +69,8 @@ export const LoginPage = () => {
                   />
                 </Field>
                 <Field id="password" label="Password">
-                  <Input
+                  <PasswordInput
                     id="password"
-                    type="password"
                     autoComplete="current-password"
                     required
                     value={password}

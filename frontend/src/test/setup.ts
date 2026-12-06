@@ -14,6 +14,24 @@ Object.defineProperty(window, "matchMedia", {
   }),
 });
 
+// Node 25+ has its own global localStorage, which hides jsdom's and is unusable without --localstorage-file.
+// When that happens, put a simple in-memory one in its place (Node 20/22 keep jsdom's).
+if (typeof globalThis.localStorage?.clear !== "function") {
+  const items = new Map<string, string>();
+  const storage: Storage = {
+    get length() {
+      return items.size;
+    },
+    clear: () => items.clear(),
+    getItem: (key) => items.get(key) ?? null,
+    key: (index) => [...items.keys()][index] ?? null,
+    removeItem: (key) => void items.delete(key),
+    setItem: (key, value) => void items.set(key, String(value)),
+  };
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: storage });
+  Object.defineProperty(window, "localStorage", { configurable: true, value: storage });
+}
+
 // findBy*/waitFor wait up to 1s by default; lazily loaded screens can take longer on a busy machine or CI runner
 configure({ asyncUtilTimeout: 5000 });
 

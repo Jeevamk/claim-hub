@@ -70,6 +70,23 @@ describe("sign in", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Invalid email or password");
   });
 
+  it("shows and hides the typed password with the eye button", async () => {
+    fakeServer();
+    const user = userEvent.setup();
+    renderApp("/login");
+
+    const password = await screen.findByLabelText("Password");
+    await user.type(password, "secret");
+    expect(password).toHaveAttribute("type", "password");
+
+    await user.click(screen.getByRole("button", { name: "Show password" }));
+    expect(password).toHaveAttribute("type", "text");
+    expect(password).toHaveValue("secret");
+
+    await user.click(screen.getByRole("button", { name: "Hide password" }));
+    expect(password).toHaveAttribute("type", "password");
+  });
+
   it("takes people to their own home page instead of a screen outside their role", async () => {
     fakeServer();
     localStorage.setItem("claimhub.token", "t");
