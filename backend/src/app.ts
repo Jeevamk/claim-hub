@@ -19,6 +19,9 @@ import workflowRoutes from "./modules/workflows/workflow.routes";
 
 const app = express();
 
+// Behind a reverse proxy, trust only the configured number of hops for the client IP
+app.set("trust proxy", env.TRUST_PROXY);
+
 // Security headers
 app.use(helmet());
 

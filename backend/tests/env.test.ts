@@ -18,6 +18,12 @@ describe("parseEnv", () => {
     });
   });
 
+  it("trusts no proxy unless told how many sit in front of the API", () => {
+    expect(parseEnv(valid).TRUST_PROXY).toBe(0);
+    expect(parseEnv({ ...valid, TRUST_PROXY: "1" }).TRUST_PROXY).toBe(1);
+    expect(() => parseEnv({ ...valid, TRUST_PROXY: "-1" })).toThrowError(/TRUST_PROXY/);
+  });
+
   it("coerces PORT to a number", () => {
     expect(parseEnv({ ...valid, PORT: "8080" }).PORT).toBe(8080);
   });
