@@ -3,12 +3,16 @@
   "private": true,
   "workspaces": [
     "packages/*",
-    "backend"
+    "backend",
+    "frontend"
   ],
   "scripts": {
     "build:shared": "npm run build -w @claimhub/shared",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "seed": "npm run seed --workspace backend"
+  },
+  "overrides": {
+    "jsdom": "^26.1.0"
   }
 }
