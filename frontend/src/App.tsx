@@ -10,6 +10,8 @@ import { SettingsPage } from "@/pages/SettingsPage";
 // Screens load on first visit, so signing in does not download every page (and the form engine) up front
 const ClaimDetailPage = lazy(() => import("@/features/claims/ClaimDetailPage").then((m) => ({ default: m.ClaimDetailPage })));
 const ClaimsQueuePage = lazy(() => import("@/features/claims/ClaimsQueuePage").then((m) => ({ default: m.ClaimsQueuePage })));
+const NewClaimPage = lazy(() => import("@/features/claims/NewClaimPage").then((m) => ({ default: m.NewClaimPage })));
+const ClaimFormPage = lazy(() => import("@/features/claims/ClaimFormPage").then((m) => ({ default: m.ClaimFormPage })));
 const MyClaimsPage = lazy(() => import("@/features/claims/MyClaimsPage").then((m) => ({ default: m.MyClaimsPage })));
 const MyPoliciesPage = lazy(() => import("@/features/policies/MyPoliciesPage").then((m) => ({ default: m.MyPoliciesPage })));
 
@@ -19,8 +21,8 @@ const SCREENS: Array<{ path: string; title: string; permissions: Permission[]; p
   { path: "/dashboard", title: "Dashboard", permissions: ["dashboard:view"] },
   { path: "/claims", title: "Claims", permissions: ["claim:read_all"], element: <ClaimsQueuePage /> },
   { path: "/claims/assigned", title: "Assigned to me", permissions: ["claim:read_all"], element: <ClaimsQueuePage assignedOnly /> },
-  { path: "/claims/new", title: "New claim", permissions: ["claim:create"] },
-  { path: "/claims/:id/edit", title: "Edit claim", permissions: ["claim:create"] },
+  { path: "/claims/new", title: "New claim", permissions: ["claim:create"], element: <NewClaimPage /> },
+  { path: "/claims/:id/edit", title: "Edit claim", permissions: ["claim:create"], element: <ClaimFormPage /> },
   { path: "/my-claims", title: "My claims", permissions: ["claim:read_own"], element: <MyClaimsPage /> },
   { path: "/my-policies", title: "My policies", permissions: ["policy:read_own"], element: <MyPoliciesPage /> },
   { path: "/policies", title: "Policies", permissions: ["policy:read"] },
