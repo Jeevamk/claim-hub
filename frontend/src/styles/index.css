@@ -1,0 +1,113 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+/* Dark mode follows a .dark class on <html> (set by ThemeProvider) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens. Components only use these names (bg-surface, text-muted-foreground,
+ * border-border...), so light and dark mode are two sets of values, not two stylesheets.
+ * Dark mode reproduces the reference design: charcoal surfaces with a teal accent.
+ */
+:root {
+  --background: #f3f5f4;
+  --surface: #ffffff;
+  --surface-muted: #eef2f0;
+  --sidebar: #f9fbfa;
+  --foreground: #111816;
+  --muted-foreground: #5c6865;
+  --border: #dde4e1;
+  --input: #cfd8d5;
+  --primary: #13806a;
+  --primary-hover: #0f6e5b;
+  --primary-foreground: #ffffff;
+  --accent: #def1ec;
+  --accent-foreground: #0c5c4d;
+  --ring: #13806a;
+
+  --success: #157f3c;
+  --success-soft: #e6f5ec;
+  --warning: #a35a07;
+  --warning-soft: #fcf1e1;
+  --danger: #c0352b;
+  --danger-soft: #fbeaea;
+  --info: #1f69b0;
+  --info-soft: #e7f0fa;
+
+  --shadow-card: 0 1px 2px rgb(16 24 22 / 0.04), 0 1px 3px rgb(16 24 22 / 0.06);
+}
+
+.dark {
+  --background: #111413;
+  --surface: #191d1c;
+  --surface-muted: #212726;
+  --sidebar: #151918;
+  --foreground: #e4eae8;
+  --muted-foreground: #8d9794;
+  --border: #29302e;
+  --input: #343c3a;
+  --primary: #4fb8a0;
+  --primary-hover: #63c6af;
+  --primary-foreground: #0b1210;
+  --accent: #1e3a34;
+  --accent-foreground: #d4f1ea;
+  --ring: #4fb8a0;
+
+  --success: #5bd38a;
+  --success-soft: rgb(91 211 138 / 0.12);
+  --warning: #f2b84b;
+  --warning-soft: rgb(242 184 75 / 0.12);
+  --danger: #f27f74;
+  --danger-soft: rgb(242 127 116 / 0.12);
+  --info: #6aa9f0;
+  --info-soft: rgb(106 169 240 / 0.12);
+
+  --shadow-card: none;
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-sidebar: var(--sidebar);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+
+  --shadow-card: var(--shadow-card);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased text-sm;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+}
