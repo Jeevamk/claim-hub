@@ -13,17 +13,15 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { AlertTriangle, ArrowLeft, CheckCircle2, Eye, History, PencilRuler, Redo2, Save, Send, Undo2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Eye, History, PencilRuler, Redo2, Save, Send, Undo2 } from "lucide-react";
 import { analyzeFormSchema, validateSubmission, type FieldType, type FormSchema } from "@claimhub/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { EmptyState, ErrorAlert, Skeleton } from "@/components/ui/feedback";
-import { Field, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { ApiError, errorMessage } from "@/lib/api";
-import { cn, formatDateTime } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { FormRenderer, type Answers } from "../FormRenderer";
 import { useFormRecord, useFormVersions, usePublishForm, useSaveFormDraft, type FormRecord } from "../api";
 import { Canvas, Palette, type Selection } from "./Canvas";
@@ -49,6 +47,7 @@ import {
   updateSection,
 } from "./model";
 import { useHistory } from "./useHistory";
+import { IssueBar, PublishDialog, VersionsDialog } from "@/components/versioning/VersioningParts";
 
 export const FormBuilderPage = () => {
   const { id = "" } = useParams();
@@ -352,6 +351,7 @@ const Builder = ({ record, onReload }: { record: FormRecord; onReload: () => voi
         onOpenChange={setPublishOpen}
         loading={publish.isPending}
         nextVersion={published.version + 1}
+        description="New claims will use this version. Claims already started keep the version they began with."
         onPublish={(changeNote) =>
           publish.mutate(
             { revision, changeNote: changeNote || undefined },
@@ -366,35 +366,8 @@ const Builder = ({ record, onReload }: { record: FormRecord; onReload: () => voi
           )
         }
       />
-      <VersionsDialog formId={record._id} open={versionsOpen} onOpenChange={setVersionsOpen} />
+      <FormVersions formId={record._id} open={versionsOpen} onOpenChange={setVersionsOpen} />
     </>
-  );
-};
-
-/** All current problems in one line; each one jumps to its field. */
-const IssueBar = ({ issues, onSelect }: { issues: Array<{ message: string; target?: string }>; onSelect: (key?: string) => void }) => {
-  if (!issues.length) {
-    return (
-      <p className="flex items-center gap-1.5 text-sm text-success">
-        <CheckCircle2 className="size-4" /> No problems found
-      </p>
-    );
-  }
-  return (
-    <details className="rounded-md border border-danger/40 bg-danger-soft px-3 py-2 text-sm" open={issues.length <= 3}>
-      <summary className="flex cursor-pointer items-center gap-1.5 font-medium text-danger">
-        <AlertTriangle className="size-4" /> {issues.length} problem{issues.length === 1 ? "" : "s"} to fix before publishing
-      </summary>
-      <ul className="mt-2 grid gap-1">
-        {issues.map((issue, i) => (
-          <li key={i}>
-            <button type="button" onClick={() => onSelect(issue.target)} className="text-left text-foreground/90 hover:underline">
-              {issue.message}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </details>
   );
 };
 
@@ -432,67 +405,7 @@ const Preview = ({ schema }: { schema: FormSchema }) => {
   );
 };
 
-const PublishDialog = ({
-  open,
-  onOpenChange,
-  onPublish,
-  loading,
-  nextVersion,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onPublish: (note: string) => void;
-  loading: boolean;
-  nextVersion: number;
-}) => {
-  const [note, setNote] = useState("");
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title={`Publish version ${nextVersion}`} description="New claims will use this version. Claims already started keep the version they began with.">
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            onPublish(note.trim());
-          }}
-        >
-          <Field id="change-note" label="What changed? (optional)">
-            <Textarea id="change-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Added a question about the vehicle's condition" />
-          </Field>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" loading={loading}>
-              Publish
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-};
-
-const VersionsDialog = ({ formId, open, onOpenChange }: { formId: string; open: boolean; onOpenChange: (open: boolean) => void }) => {
+const FormVersions = ({ formId, open, onOpenChange }: { formId: string; open: boolean; onOpenChange: (open: boolean) => void }) => {
   const versions = useFormVersions(formId, open);
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title="Published versions" description="Versions never change once published.">
-        {versions.isPending ? (
-          <Skeleton className="h-24" />
-        ) : !versions.data?.length ? (
-          <p className="text-sm text-muted-foreground">Not published yet.</p>
-        ) : (
-          <ol className="grid gap-2">
-            {versions.data.map((version) => (
-              <li key={version._id} className="rounded-md border border-border px-3 py-2 text-sm">
-                <p className="font-medium">Version {version.version}</p>
-                <p className="text-xs text-muted-foreground">{formatDateTime(version.publishedAt)}</p>
-                {version.changeNote && <p className="mt-1">{version.changeNote}</p>}
-              </li>
-            ))}
-          </ol>
-        )}
-      </DialogContent>
-    </Dialog>
-  );
+  return <VersionsDialog open={open} onOpenChange={onOpenChange} versions={versions.data} loading={versions.isPending} />;
 };

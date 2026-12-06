@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { fieldTargets } from "@/components/rules/ConditionEditor";
 import { CalculationEditor, ConditionEditor, OptionsEditor } from "./editors";
 import { allKeys, FIELD_TYPE_LABELS, parentGroup } from "./model";
 
@@ -201,7 +202,7 @@ export const FieldSettings = ({ schema, field, issues, onProp, onRename, onRemov
 
         <TabsContent value="logic" className="grid gap-4 pt-3">
           <Field id="field-visible" label="Show this field only when">
-            <ConditionEditor id="field-visible" value={field.visibleWhen} onChange={(v) => onProp("visibleWhen", v)} fields={readable} emptyText="Always shown." />
+            <ConditionEditor id="field-visible" value={field.visibleWhen} onChange={(v) => onProp("visibleWhen", v)} targets={fieldTargets(readable)} emptyText="Always shown." />
           </Field>
           {field.type !== "group" && (
             <Field id="field-requiredwhen" label="Also required when">
@@ -209,7 +210,7 @@ export const FieldSettings = ({ schema, field, issues, onProp, onRename, onRemov
                 id="field-requiredwhen"
                 value={field.requiredWhen}
                 onChange={(v) => onProp("requiredWhen", v)}
-                fields={readable}
+                targets={fieldTargets(readable)}
                 emptyText={field.required ? "Always required (see Basics)." : "Never required by a condition."}
               />
             </Field>
@@ -261,7 +262,7 @@ export const SectionSettings = ({
         <Textarea id="section-description" value={section.description ?? ""} onChange={(e) => onChange({ description: e.target.value || undefined })} rows={2} />
       </Field>
       <Field id="section-visible" label="Show this section only when">
-        <ConditionEditor id="section-visible" value={section.visibleWhen} onChange={(v) => onChange({ visibleWhen: v })} fields={readable} emptyText="Always shown." />
+        <ConditionEditor id="section-visible" value={section.visibleWhen} onChange={(v) => onChange({ visibleWhen: v })} targets={fieldTargets(readable)} emptyText="Always shown." />
       </Field>
     </div>
   );
