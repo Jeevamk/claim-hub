@@ -27,3 +27,6 @@ export { analyzeWorkflow, type WorkflowIssue, type WorkflowAnalysis } from "./wo
 export * from "./workflows/engine";
 
 export { isIsoDate, toIsoDate, daysBetween, addDays } from "./dates";
+
+// Role and permission names (the role → permission matrix stays on the server)
+export * from "./auth";
