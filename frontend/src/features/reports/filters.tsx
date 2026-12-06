@@ -12,6 +12,15 @@ export const STATUS_SERIES: Series[] = [
   { key: "pending", label: "Waiting for a decision", color: "var(--chart-3)" },
 ];
 
+/** Submitted statuses only: drafts are never counted in figures. "Waiting" covers both in-review states. */
+const STATUS_FILTERS = [
+  { value: "in_review,info_requested", label: "Waiting for a decision" },
+  { value: "in_review", label: "In review" },
+  { value: "info_requested", label: "Waiting for the customer" },
+  { value: "approved", label: "Approved" },
+  { value: "rejected", label: "Rejected" },
+];
+
 const PERIODS = [
   { value: "7", label: "Last 7 days" },
   { value: "30", label: "Last 30 days" },
@@ -29,7 +38,7 @@ const startOfDayUtc = (daysAgo: number) => {
 
 /** Filter state in the URL, shared by the dashboard and reports so a link keeps the same slice. */
 export const useReportFilters = (defaultPeriod = "90") => {
-  const { values, set } = useListParams(["period", "type", "product", "interval"]);
+  const { values, set } = useListParams(["period", "type", "status", "product", "interval"]);
   const period = values.period || defaultPeriod;
   // Rounded to the start of the day: a value that changed every render would change
   // the query key every render and refetch forever
@@ -37,7 +46,7 @@ export const useReportFilters = (defaultPeriod = "90") => {
   return {
     values: { ...values, period },
     set,
-    query: { from, insuranceType: values.type || undefined, productId: values.product || undefined },
+    query: { from, insuranceType: values.type || undefined, status: values.status || undefined, productId: values.product || undefined },
   };
 };
 
@@ -62,6 +71,14 @@ export const ReportFiltersBar = ({ filters, children }: { filters: ReturnType<ty
         {INSURANCE_TYPES.map((t) => (
           <option key={t} value={t}>
             {t[0].toUpperCase() + t.slice(1)}
+          </option>
+        ))}
+      </Select>
+      <Select value={filters.values.status} onChange={(e) => filters.set({ status: e.target.value })} aria-label="Status" className="sm:w-48">
+        <option value="">All statuses</option>
+        {STATUS_FILTERS.map((s) => (
+          <option key={s.value} value={s.value}>
+            {s.label}
           </option>
         ))}
       </Select>

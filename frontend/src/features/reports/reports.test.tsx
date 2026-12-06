@@ -44,11 +44,13 @@ describe("dashboard", () => {
     expect(calls.find((c) => c.path === "/dashboard/summary")?.search.get("from")).toMatch(/T00:00:00.000Z$/);
     await user.selectOptions(screen.getByLabelText("Insurance type"), "travel");
     await user.selectOptions(screen.getByLabelText("Date range"), "all");
+    await user.selectOptions(screen.getByLabelText("Status"), "Waiting for a decision");
 
     await waitFor(() => {
       const last = calls.filter((c) => c.path === "/dashboard/summary").at(-1)!;
       expect(last.search.get("insuranceType")).toBe("travel");
       expect(last.search.get("from")).toBeNull();
+      expect(last.search.get("status")).toBe("in_review,info_requested");
     });
   });
 });

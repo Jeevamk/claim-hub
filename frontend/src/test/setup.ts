@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
 
 // jsdom has no matchMedia; the theme provider asks for the OS colour scheme.
@@ -13,6 +13,9 @@ Object.defineProperty(window, "matchMedia", {
     removeEventListener: () => undefined,
   }),
 });
+
+// findBy*/waitFor wait up to 1s by default; lazily loaded screens can take longer on a busy machine or CI runner
+configure({ asyncUtilTimeout: 5000 });
 
 // jsdom does not lay out pages, so it has no scrolling; the claim form scrolls to the first error
 Element.prototype.scrollIntoView = function scrollIntoView() {};

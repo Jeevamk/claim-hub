@@ -78,15 +78,15 @@ Detailed guides live in [`docs/`](docs/README.md):
 | --- | --- |
 | Roles and isolation | 5 roles (Super Admin, Organization Admin, Claims Officer, Reviewer, Customer). Permissions are checked on every API route; every query is scoped to the caller's organization. |
 | Products | Coverage limits, eligibility rules, required documents (optionally conditional), linked form and workflow. |
-| Form builder | Drag and drop fields and sections; conditional visibility and requirement; calculated fields; repeatable groups; live preview; circular dependencies flagged on the fields involved and blocked from publishing. |
+| Form builder | Drag and drop fields and sections; conditional visibility and requirement; section branching; calculated fields; validation rules (limits, patterns, custom checks that compare fields); repeatable groups; live preview; circular dependencies flagged on the fields involved and blocked from publishing. |
 | Forms everywhere | Stored as JSON, rendered and validated in the browser and validated again on the server by the same shared engine. |
-| Workflow builder | Stages with assigned roles, parallel approvals, approval conditions, conditional routing, rejection and information-request rules, SLA targets and escalation; a simulator shows the path a sample claim would take. |
+| Workflow builder | Stages with assigned roles, parallel approvals, approval conditions, conditional routing on claim amount, insurance type, business-rule flags or submitted answers, rejection and information-request rules, SLA targets and escalation; a simulator shows the path a sample claim would take. |
 | Rule engine | One JSON expression language for every condition, with an operator whitelist and no code execution. |
 | Versioning | Forms and workflows have a draft and immutable published versions. A claim keeps the form version it started with and the workflow version it was submitted under. |
 | Claim lifecycle | Draft with autosave → submit (validation, eligibility, documents, business rules) → workflow stages → approved or rejected, with information requests in between. |
 | Documents | Type detected from file content, per-slot accepted types, duplicate detection, access control, verification with reasons, staff-only internal comments. |
 | Audit and notifications | Every change audited (field-level differences) in the same transaction; in-app notifications for each step. |
-| Dashboard and reports | Headline figures, SLA deadlines, claim volume by period and status, per-product approval rates and processing times, CSV export. Search, filters and pagination run on the server. |
+| Dashboard and reports | Headline figures, SLA deadlines, claim volume by period and status, per-product approval rates and processing times, CSV export; filters for date, insurance type, status and product. Search, filters and pagination run on the server. |
 
 ## Architecture
 
@@ -145,6 +145,18 @@ The choices that shape the system, and what each one costs.
 14. **Charts are hand-made SVG.** The app needs three simple forms; a chart library would add around 100 KB. Chart colors were validated for colorblind separation and contrast against both themes, and every chart has a table view.
 
 15. **The seeder runs claims through the real services.** Demo claims are drafted, given real uploaded files, submitted and decided through the same code as live use, so their audit trails, notifications and routing are genuine. History is backdated step by step for a believable timeline.
+
+### What I skipped, and why
+
+| Skipped | Why | How it would fit |
+| --- | --- | --- |
+| Webhook integrations (bonus) | Time went to the required engines and their tests; a half-built integration would be worse than none | Notifications are created in one place per event; an outbox collection written in the same transaction plus a delivery worker with retries |
+| PDF claim exports (bonus) | Not required; CSV covers report exports | Render the claim page's data (answers by form version, timeline, documents list) server-side to PDF |
+| Reusable form templates (bonus) | Forms can be built quickly in the builder | A "templates" flag on forms and "create from template" copying the draft schema |
+| A drag-and-drop node diagram for workflows | The flow view, stage editor and simulator cover editing and checking; a canvas adds effort without new rules | Render the same definition as nodes and edges; the model functions already handle every edit |
+| Continuous deployment | No paid hosting is used; CI builds the Docker images | Push the images from CI to a registry and deploy them |
+| Email/SMS delivery, object storage, job queue | Local development scope | Plug-in points exist: notification creation, the `FileStorage` interface, the escalation function |
+| End-to-end browser tests | API and UI behaviour is covered by integration and component tests | Playwright against `docker compose` |
 
 ## Testing
 

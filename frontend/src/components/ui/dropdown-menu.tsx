@@ -23,7 +23,7 @@ export const DropdownMenuContent = ({ className, sideOffset = 6, ...props }: Com
 export const DropdownMenuItem = ({ className, ...props }: ComponentProps<typeof Menu.Item>) => (
   <Menu.Item
     className={cn(
-      "flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none data-[disabled]:opacity-50 data-[highlighted]:bg-surface-muted [&_svg]:size-4 [&_svg]:text-muted-foreground",
+      "flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50 data-[highlighted]:bg-surface-muted [&_svg]:size-4 [&_svg]:text-muted-foreground",
       className,
     )}
     {...props}
@@ -33,7 +33,7 @@ export const DropdownMenuItem = ({ className, ...props }: ComponentProps<typeof 
 export const DropdownMenuRadioItem = ({ className, children, ...props }: ComponentProps<typeof Menu.RadioItem>) => (
   <Menu.RadioItem
     className={cn(
-      "flex cursor-default select-none items-center gap-2 rounded-sm py-1.5 pl-7 pr-2 text-sm outline-none data-[highlighted]:bg-surface-muted relative",
+      "flex cursor-pointer select-none items-center gap-2 rounded-sm py-1.5 pl-7 pr-2 text-sm outline-none data-[highlighted]:bg-surface-muted relative",
       className,
     )}
     {...props}
