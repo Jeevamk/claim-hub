@@ -2,12 +2,16 @@
 import { env } from "../config/env";
 import mongoose from "mongoose";
 import { connectDB, disconnectDB } from "../config/db";
+import { runAsSystem } from "../context/requestContext";
+import { Organization } from "../modules/organizations/organization.model";
 import { DEMO_PASSWORD, ORGANIZATIONS, SUPER_ADMIN } from "./catalog";
 import { resetDatabase, seedDatabase } from "./seeder";
 
 /**
  * npm run seed: wipes the configured database and fills it with demo data.
  * Refuses to run against production.
+ * --if-empty: only seeds a database with no organizations (used by Docker on
+ * first start, so restarting the stack never wipes data).
  */
 const main = async () => {
   if (env.NODE_ENV === "production") {
@@ -16,6 +20,11 @@ const main = async () => {
   }
 
   await connectDB();
+
+  if (process.argv.includes("--if-empty") && (await runAsSystem(() => Organization.countDocuments())) > 0) {
+    console.log("Database already has data; skipping the seed (--if-empty).");
+    return;
+  }
   console.log(`Seeding database "${mongoose.connection.name}" (all existing data is replaced)...`);
 
   const started = Date.now();
