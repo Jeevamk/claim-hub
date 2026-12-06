@@ -7,6 +7,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { EmptyState, ErrorAlert, Skeleton } from "@/components/ui/feedback";
@@ -36,6 +37,7 @@ export const OrganizationsPage = () => {
   const [search, setSearch] = useState("");
   const debounced = useDebouncedValue(search);
   const [creating, setCreating] = useState(false);
+  const { confirm, dialog } = useConfirm();
 
   const organizations = useQuery({
     queryKey: ["organizations", page, debounced],
@@ -121,10 +123,16 @@ export const OrganizationsPage = () => {
                           <LogIn /> Work in this organization
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          onSelect={() => {
-                            const status = org.status === "active" ? "suspended" : "active";
-                            if (status === "active" || window.confirm(`Suspend ${org.name}? Its users can no longer sign in.`)) setStatus.mutate({ id: org._id, status });
-                          }}
+                          onSelect={() =>
+                            org.status === "active"
+                              ? confirm({
+                                  title: `Suspend ${org.name}?`,
+                                  description: "Its users are signed out and cannot sign in until you reactivate it. No data is deleted.",
+                                  confirmLabel: "Suspend organization",
+                                  action: () => setStatus.mutateAsync({ id: org._id, status: "suspended" }),
+                                })
+                              : setStatus.mutate({ id: org._id, status: "active" })
+                          }
                         >
                           {org.status === "active" ? "Suspend" : "Reactivate"}
                         </DropdownMenuItem>
@@ -139,6 +147,7 @@ export const OrganizationsPage = () => {
         </>
       )}
       <NewOrganizationDialog open={creating} onOpenChange={setCreating} />
+      {dialog}
     </>
   );
 };

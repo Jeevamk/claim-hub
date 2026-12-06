@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { AlertCircle, CheckCircle2, Circle, Cloud, CloudOff, Loader2, Send, Trash2 } from "lucide-react";
 import { evaluateExpression, isTruthy, validateSubmission, type FieldError, type FormSchema } from "@claimhub/shared";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ErrorAlert, Skeleton } from "@/components/ui/feedback";
 import { PageHeader } from "@/components/ui/page";
@@ -48,6 +49,7 @@ const ClaimForm = ({ detail, schema }: { detail: ClaimDetail; schema: FormSchema
   const { mutateAsync: saveAnswers } = useSaveAnswers(claim._id);
   const submit = useSubmitClaim(claim._id);
   const remove = useDeleteDraft(claim._id);
+  const { confirm, dialog } = useConfirm();
   const documents = useClaimDocuments(claim._id);
 
   const [answers, setAnswers] = useState<Answers>(() => claim.answers ?? {});
@@ -213,12 +215,17 @@ const ClaimForm = ({ detail, schema }: { detail: ClaimDetail; schema: FormSchema
               <Button
                 variant="ghost"
                 className="text-danger hover:bg-danger-soft"
-                loading={remove.isPending}
-                onClick={() => {
-                  if (window.confirm("Delete this draft? This cannot be undone.")) {
-                    remove.mutate(undefined, { onSuccess: () => navigate("/my-claims", { replace: true }) });
-                  }
-                }}
+                onClick={() =>
+                  confirm({
+                    title: "Delete this draft?",
+                    description: "Your answers and uploaded files will be removed. This cannot be undone.",
+                    confirmLabel: "Delete draft",
+                    action: async () => {
+                      await remove.mutateAsync();
+                      navigate("/my-claims", { replace: true });
+                    },
+                  })
+                }
               >
                 <Trash2 /> Delete draft
               </Button>
@@ -226,6 +233,7 @@ const ClaimForm = ({ detail, schema }: { detail: ClaimDetail; schema: FormSchema
           </Card>
         </div>
       </div>
+      {dialog}
     </>
   );
 };

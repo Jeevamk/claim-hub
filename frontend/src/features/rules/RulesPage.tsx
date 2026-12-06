@@ -7,6 +7,7 @@ import { catalogTargets, ConditionEditor } from "@/components/rules/ConditionEdi
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { EmptyState, ErrorAlert, Skeleton } from "@/components/ui/feedback";
 import { Field, Input, Label, Textarea } from "@/components/ui/input";
@@ -55,6 +56,7 @@ export const RulesPage = () => {
   const rules = useQuery({ queryKey: ["rules"], queryFn: () => api.page<Rule>("/business-rules", { limit: 100 }) });
   const products = useProducts();
   const [editing, setEditing] = useState<Rule | "new" | null>(null);
+  const { confirm, dialog } = useConfirm();
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["rules"] });
 
   const toggle = useMutation({
@@ -145,7 +147,14 @@ export const RulesPage = () => {
                       variant="ghost"
                       size="icon-sm"
                       className="text-danger hover:bg-danger-soft"
-                      onClick={() => window.confirm(`Delete "${rule.name}"?`) && remove.mutate(rule)}
+                      onClick={() =>
+                        confirm({
+                          title: `Delete "${rule.name}"?`,
+                          description: "Claims submitted from now on are no longer checked by this rule. Claims already submitted keep their flags. To pause it instead, switch it off.",
+                          confirmLabel: "Delete rule",
+                          action: () => remove.mutateAsync(rule),
+                        })
+                      }
                       aria-label={`Delete ${rule.name}`}
                     >
                       <Trash2 />
@@ -170,6 +179,7 @@ export const RulesPage = () => {
           }}
         />
       )}
+      {dialog}
     </>
   );
 };

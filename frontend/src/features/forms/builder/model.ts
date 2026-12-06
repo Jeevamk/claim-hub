@@ -119,11 +119,15 @@ export const updateField = (schema: FormSchema, key: string, update: (field: For
 
 export const removeField = (schema: FormSchema, key: string) => updateField(schema, key, () => null);
 
-/** Sets or clears (undefined) one property of a field, keeping the JSON free of empty keys. */
+/** Properties every field must have: emptied, they stay "" (the analyzer reports them) instead of disappearing. */
+const REQUIRED_PROPS = new Set(["label"]);
+
+/** Sets or clears (undefined) one property of a field, keeping the JSON free of empty optional keys. */
 export const setFieldProp = <K extends string>(schema: FormSchema, key: string, prop: K, value: unknown) =>
   updateField(schema, key, (field) => {
     const next = { ...field } as Record<string, unknown>;
-    if (value === undefined || value === "" || (typeof value === "number" && Number.isNaN(value))) delete next[prop];
+    if (REQUIRED_PROPS.has(prop)) next[prop] = value ?? "";
+    else if (value === undefined || value === "" || (typeof value === "number" && Number.isNaN(value))) delete next[prop];
     else next[prop] = value;
     return next as unknown as FormField;
   });

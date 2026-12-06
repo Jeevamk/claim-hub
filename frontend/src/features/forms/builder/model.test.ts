@@ -56,6 +56,10 @@ describe("builder model", () => {
     const withHelp = setFieldProp(schema(), "repair", "helpText", "From the garage");
     expect(withHelp.sections[0].fields[0]).toMatchObject({ helpText: "From the garage" });
     expect(setFieldProp(withHelp, "repair", "helpText", "").sections[0].fields[0]).not.toHaveProperty("helpText");
+    // A required property is kept (empty) so the editor stays controlled and the analyzer can flag it
+    const cleared = setFieldProp(schema(), "repair", "label", "");
+    expect(cleared.sections[0].fields[0]).toHaveProperty("label", "");
+    expect(analyzeFormSchema(cleared).valid).toBe(false);
   });
 
   it("duplicates a field with a fresh key", () => {

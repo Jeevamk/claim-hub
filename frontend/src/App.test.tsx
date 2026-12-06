@@ -70,11 +70,25 @@ describe("sign in", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Invalid email or password");
   });
 
-  it("blocks screens the role cannot use", async () => {
+  it("takes people to their own home page instead of a screen outside their role", async () => {
     fakeServer();
     localStorage.setItem("claimhub.token", "t");
     renderApp("/products");
-    expect(await screen.findByText("You don't have access to this page")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "My claims" })).toBeInTheDocument();
+    expect(screen.queryByText(/don't have access/)).not.toBeInTheDocument();
+  });
+
+  it("after sign-in, ignores a remembered page the new user cannot open", async () => {
+    // e.g. an admin's session ended on /products, then a customer signs in on that browser
+    fakeServer();
+    const user = userEvent.setup();
+    renderApp("/products");
+
+    await user.type(await screen.findByLabelText("Email"), "customer@northwind.test");
+    await user.type(screen.getByLabelText("Password"), "Password123!");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(await screen.findByRole("heading", { name: "My claims" })).toBeInTheDocument();
   });
 
   it("switches between light and dark mode", async () => {

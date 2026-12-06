@@ -14,7 +14,7 @@ export const DialogContent = ({
   children,
   className,
   ...props
-}: ComponentProps<typeof Primitive.Content> & { title: ReactNode; description?: ReactNode }) => (
+}: Omit<ComponentProps<typeof Primitive.Content>, "title"> & { title: ReactNode; description?: ReactNode }) => (
   <Primitive.Portal>
     <Primitive.Overlay className="fixed inset-0 z-40 bg-black/50" />
     <Primitive.Content

@@ -158,6 +158,38 @@ describe("organizations", () => {
   });
 });
 
+describe("confirming a suspension", () => {
+  const org = { _id: "o9", name: "Harbor Mutual", slug: "harbor", status: "active", createdAt: "2026-05-20T00:00:00Z" };
+
+  it("asks in a themed dialog, starting on Cancel, and suspends only when confirmed", async () => {
+    const calls = fakeApi({
+      "GET /auth/me": () => profile("super_admin", ["organization:manage"]),
+      "GET /organizations": () => ok([org], { page: 1, limit: 20, total: 1, totalPages: 1 }),
+      "PATCH /organizations/o9": () => ok({ ...org, status: "suspended" }),
+    });
+    const user = userEvent.setup();
+    renderPage(<OrganizationsPage />, { path: "/organizations" });
+
+    const openMenu = async () => {
+      await user.click(await screen.findByRole("button", { name: "Actions for Harbor Mutual" }));
+      await user.click(await screen.findByRole("menuitem", { name: "Suspend" }));
+    };
+
+    await openMenu();
+    let dialog = await screen.findByRole("dialog", { name: /Suspend Harbor Mutual\?/ });
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus(); // Enter never suspends by accident
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(calls.some((c) => c.method === "PATCH")).toBe(false);
+
+    await openMenu();
+    dialog = await screen.findByRole("dialog", { name: /Suspend Harbor Mutual\?/ });
+    await user.click(within(dialog).getByRole("button", { name: "Suspend organization" }));
+
+    await waitFor(() => expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ status: "suspended" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+});
+
 describe("notifications", () => {
   it("shows the unread count and marks everything read", async () => {
     let unread = 2;
