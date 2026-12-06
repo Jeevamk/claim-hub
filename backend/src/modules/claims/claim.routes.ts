@@ -47,6 +47,7 @@ router.post(
 
 // Staff: workflow actions and assignment
 router.post("/:id/actions", validate({ params: claimIdParams, body: claimActionSchema }), controller.act);
+router.get("/:id/assignees", authorize("claim:assign"), validate({ params: claimIdParams }), controller.assignees);
 router.post(
   "/:id/assign",
   authorize("claim:assign"),

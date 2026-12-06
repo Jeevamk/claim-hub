@@ -238,6 +238,19 @@ export const assignClaim = (id: string, assigneeId: string, actor: ClaimActor) =
   });
 
 /**
+ * People a claim can be assigned to: active users whose role can act in its
+ * current stage. Lets officers assign without needing access to the user list.
+ */
+export const listAssignees = async (id: string) => {
+  const claim = await Claim.findOne({ _id: id, status: "in_review" }).select("actionableRoles").lean();
+  if (!claim) throw AppError.notFound("Claim not found or not in review");
+  return User.find({ isActive: true, role: { $in: claim.actionableRoles as Role[] } })
+    .select("name role")
+    .sort({ name: 1 })
+    .lean();
+};
+
+/**
  * Escalates every claim whose stage passed its escalation time. Runs on a
  * timer; each claim is escalated inside its own organization's context.
  */

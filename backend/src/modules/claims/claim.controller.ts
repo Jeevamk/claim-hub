@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { AppError } from "../../utils/AppError";
 import { hasPermissions } from "../auth/permissions";
-import { applyClaimAction, assignClaim } from "./claim.actions";
+import { applyClaimAction, assignClaim, listAssignees } from "./claim.actions";
 import type { ClaimActor } from "./claim.helpers";
 import * as claimService from "./claim.service";
 import type { ClaimActionInput, CreateClaimInput, ListClaimsQuery, RespondInput } from "./claim.validation";
@@ -66,4 +66,8 @@ export const respond = async (req: Request<IdParams>, res: Response) => {
 
 export const assign = async (req: Request<IdParams>, res: Response) => {
   res.json({ success: true, data: await assignClaim(req.params.id, req.body.userId, actorOf(req)) });
+};
+
+export const assignees = async (req: Request<IdParams>, res: Response) => {
+  res.json({ success: true, data: await listAssignees(req.params.id) });
 };

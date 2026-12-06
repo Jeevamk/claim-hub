@@ -162,6 +162,18 @@ describe("assignment", () => {
     const mine = await as(a.claims_officer).get("/api/claims?queue=assigned");
     expect(mine.body.meta.total).toBe(1);
   });
+
+  it("lists only people who can act in the current stage, for anyone allowed to assign", async () => {
+    const { a, policy } = await setupClaims();
+    const claim = await submitClaim(a.customer, policy._id);
+
+    const forOfficer = await as(a.claims_officer).get(`/api/claims/${claim._id}/assignees`);
+    const forReviewer = await as(a.reviewer).get(`/api/claims/${claim._id}/assignees`);
+
+    expect(forOfficer.status).toBe(200);
+    expect(forOfficer.body.data.map((u: { _id: string; role: string }) => [u._id, u.role])).toEqual([[String(a.claims_officer._id), "claims_officer"]]);
+    expect(forReviewer.status).toBe(403);
+  });
 });
 
 describe("automatic escalation", () => {
