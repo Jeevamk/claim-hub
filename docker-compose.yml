@@ -68,6 +68,10 @@ services:
       # nginx sits in front of the API
       TRUST_PROXY: "1"
       MAX_UPLOAD_MB: "10"
+      # Password reset emails go to Mailpit (inbox at http://localhost:8025); point these at a real SMTP provider in production
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      MAIL_FROM: ClaimHub <no-reply@claimhub.local>
     volumes:
       - uploads:/app/uploads
     depends_on:
@@ -75,6 +79,18 @@ services:
         condition: service_healthy
       seed:
         condition: service_completed_successfully
+      mailpit:
+        condition: service_started
+    restart: unless-stopped
+
+  # A local mail catcher: receives every email the API sends and shows it in a web inbox.
+  # Nothing leaves your machine, so password resets work without an email account.
+  mailpit:
+    image: axllent/mailpit:v1.27
+    attach: false
+    ports:
+      - "${MAILPIT_PORT:-8025}:8025" # web inbox
+      - "1025:1025" # SMTP, for the API when it runs outside Docker (npm run dev)
     restart: unless-stopped
 
   web:
