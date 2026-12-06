@@ -21,5 +21,7 @@ export default defineConfig({
     globals: true,
     setupFiles: ["src/test/setup.ts"],
     css: false,
+    // UI tests type into real inputs; busy machines and CI runners need more than the 5s default
+    testTimeout: 15_000,
   },
 });

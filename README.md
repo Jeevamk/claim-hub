@@ -57,6 +57,19 @@ The seed creates 3 organizations, 20 users, 5 products with 5 forms and 5 workfl
 | `npm run build` | Production builds |
 | `npm run seed` | Reset the database to the demo data |
 
+## Documentation
+
+Detailed guides live in [`docs/`](docs/README.md):
+
+| Guide | Covers |
+| --- | --- |
+| [Feature guide](docs/features.md) | What each role can do, screen by screen |
+| [Architecture](docs/architecture.md) | Packages, request flow, data model, core mechanisms |
+| [Backend](docs/backend.md) | Modules, isolation, auth, rule/form/workflow engines, claims, documents, reports, errors, configuration |
+| [Frontend](docs/frontend.md) | Structure, access control, data fetching, theming, renderer, builders, charts |
+| [API reference](docs/api.md) | Every endpoint with its permission, input and output |
+| [Development guide](docs/development.md) | Running, testing, adding features, Docker, CI, troubleshooting |
+
 ---
 
 ## Features

@@ -1,6 +1,6 @@
 import { lazy, type ReactNode } from "react";
 import { BrowserRouter, Route, Routes } from "react-router";
-import type { Permission } from "@claimhub/shared";
+import { SCREEN_ACCESS, type ScreenPath } from "@/auth/access";
 import { HomeRedirect, RedirectIfAuthenticated, RequireAuth, RequirePermission } from "@/auth/guards";
 import { AppShell } from "@/layout/AppShell";
 import { LoginPage } from "@/pages/LoginPage";
@@ -27,27 +27,27 @@ const PoliciesPage = lazy(() => import("@/features/policies/PoliciesPage").then(
 const MyClaimsPage = lazy(() => import("@/features/claims/MyClaimsPage").then((m) => ({ default: m.MyClaimsPage })));
 const MyPoliciesPage = lazy(() => import("@/features/policies/MyPoliciesPage").then((m) => ({ default: m.MyPoliciesPage })));
 
-/** Each screen with the permissions it needs (the same ones the API enforces). */
-const SCREENS: Array<{ path: string; title: string; permissions: Permission[]; platform?: boolean; element: ReactNode }> = [
-  { path: "/organizations", title: "Organizations", permissions: ["organization:manage"], platform: true, element: <OrganizationsPage /> },
-  { path: "/dashboard", title: "Dashboard", permissions: ["dashboard:view"], element: <DashboardPage /> },
-  { path: "/claims", title: "Claims", permissions: ["claim:read_all"], element: <ClaimsQueuePage /> },
-  { path: "/claims/assigned", title: "Assigned to me", permissions: ["claim:read_all"], element: <ClaimsQueuePage assignedOnly /> },
-  { path: "/claims/new", title: "New claim", permissions: ["claim:create"], element: <NewClaimPage /> },
-  { path: "/claims/:id/edit", title: "Edit claim", permissions: ["claim:create"], element: <ClaimFormPage /> },
-  { path: "/my-claims", title: "My claims", permissions: ["claim:read_own"], element: <MyClaimsPage /> },
-  { path: "/my-policies", title: "My policies", permissions: ["policy:read_own"], element: <MyPoliciesPage /> },
-  { path: "/policies", title: "Policies", permissions: ["policy:read"], element: <PoliciesPage /> },
-  { path: "/products", title: "Products", permissions: ["product:manage"], element: <ProductsPage /> },
-  { path: "/forms", title: "Forms", permissions: ["form:manage"], element: <FormsListPage /> },
-  { path: "/forms/:id", title: "Form builder", permissions: ["form:manage"], element: <FormBuilderPage /> },
-  { path: "/workflows", title: "Workflows", permissions: ["workflow:manage"], element: <WorkflowsListPage /> },
-  { path: "/workflows/:id", title: "Workflow builder", permissions: ["workflow:manage"], element: <WorkflowBuilderPage /> },
-  { path: "/rules", title: "Business rules", permissions: ["rule:manage"], element: <RulesPage /> },
-  { path: "/users", title: "Users", permissions: ["user:manage"], element: <UsersPage /> },
-  { path: "/reports", title: "Reports", permissions: ["report:view"], element: <ReportsPage /> },
-  { path: "/audit", title: "Audit log", permissions: ["audit:read"], element: <AuditLogPage /> },
-];
+/** The page shown for each screen; the permissions each needs live in auth/access.ts. */
+const SCREENS: Record<ScreenPath, ReactNode> = {
+  "/organizations": <OrganizationsPage />,
+  "/dashboard": <DashboardPage />,
+  "/claims": <ClaimsQueuePage />,
+  "/claims/assigned": <ClaimsQueuePage assignedOnly />,
+  "/claims/new": <NewClaimPage />,
+  "/claims/:id/edit": <ClaimFormPage />,
+  "/my-claims": <MyClaimsPage />,
+  "/my-policies": <MyPoliciesPage />,
+  "/policies": <PoliciesPage />,
+  "/products": <ProductsPage />,
+  "/forms": <FormsListPage />,
+  "/forms/:id": <FormBuilderPage />,
+  "/workflows": <WorkflowsListPage />,
+  "/workflows/:id": <WorkflowBuilderPage />,
+  "/rules": <RulesPage />,
+  "/users": <UsersPage />,
+  "/reports": <ReportsPage />,
+  "/audit": <AuditLogPage />,
+};
 
 export const AppRoutes = () => (
   <Routes>
@@ -62,9 +62,9 @@ export const AppRoutes = () => (
     <Route element={<RequireAuth />}>
       <Route element={<AppShell />}>
         <Route index element={<HomeRedirect />} />
-        {SCREENS.map((screen) => (
-          <Route key={screen.path} element={<RequirePermission permissions={screen.permissions} platform={screen.platform} />}>
-            <Route path={screen.path} element={screen.element} />
+        {SCREEN_ACCESS.map((screen) => (
+          <Route key={screen.path} element={<RequirePermission permissions={[...screen.permissions]} platform={"platform" in screen && screen.platform} />}>
+            <Route path={screen.path} element={SCREENS[screen.path]} />
           </Route>
         ))}
         {/* Staff and customers share the claim page; the API returns 404 for claims they cannot see */}
