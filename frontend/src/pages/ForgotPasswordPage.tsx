@@ -8,7 +8,11 @@ import { Field, Input } from "@/components/ui/input";
 import { AuthLayout } from "@/layout/AuthLayout";
 import { api, errorMessage } from "@/lib/api";
 
-const showDemoHint = import.meta.env.VITE_SHOW_DEMO_LOGINS !== "false";
+// The Mailpit hint only makes sense where Mailpit runs: locally, or wherever VITE_MAIL_INBOX_URL points
+const mailInboxUrl =
+  import.meta.env.VITE_MAIL_INBOX_URL ||
+  (typeof window !== "undefined" && window.location.hostname === "localhost" ? "http://localhost:8025" : "");
+const showDemoHint = import.meta.env.VITE_SHOW_DEMO_LOGINS !== "false" && Boolean(mailInboxUrl);
 
 const BackToSignIn = () => (
   <Link to="/login" className="inline-flex items-center gap-1.5 text-sm text-primary underline-offset-4 hover:underline">
@@ -48,11 +52,11 @@ export const ForgotPasswordPage = () => {
               <p className="text-sm text-muted-foreground">{sentMessage} The link works once and expires after a short time.</p>
               {showDemoHint && (
                 <p className="rounded-md bg-surface-muted px-3 py-2 text-xs text-muted-foreground">
-                  Demo: emails go to the Mailpit inbox at{" "}
-                  <a href="http://localhost:8025" target="_blank" rel="noreferrer" className="text-primary underline-offset-4 hover:underline">
-                    localhost:8025
+                  Demo: emails go to the inbox at{" "}
+                  <a href={mailInboxUrl} target="_blank" rel="noreferrer" className="text-primary underline-offset-4 hover:underline">
+                    {mailInboxUrl.replace(/^https?:\/\//, "")}
                   </a>{" "}
-                  with Docker, or to the API server log with <code>npm run dev</code>.
+                  (Mailpit), or to the API server log when no mail server is set.
                 </p>
               )}
               <div className="flex flex-wrap items-center justify-between gap-3">

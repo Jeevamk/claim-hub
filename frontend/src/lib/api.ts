@@ -45,6 +45,12 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Where the API lives. Empty (the default) means the same origin: the Vite proxy in
+ * development and nginx in Docker. A hosted frontend (Vercel) sets VITE_API_URL to the API's address.
+ */
+export const API_BASE_URL = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
+
 /** Fired when the server rejects our token; the auth provider signs the user out. */
 export const UNAUTHORIZED_EVENT = "claimhub:unauthorized";
 
@@ -87,7 +93,7 @@ const send = async (path: string, { method = "GET", query, body, signal }: Reque
 
   let response: Response;
   try {
-    response = await fetch(`/api${path}${buildQuery(query)}`, { method, headers, body: payload, signal });
+    response = await fetch(`${API_BASE_URL}/api${path}${buildQuery(query)}`, { method, headers, body: payload, signal });
   } catch (error) {
     if ((error as Error).name === "AbortError") throw error;
     throw new ApiError(0, "NETWORK_ERROR", "Cannot reach the server. Check your connection and try again.");
