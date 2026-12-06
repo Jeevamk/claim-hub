@@ -1,0 +1,44 @@
+# Render Blueprint for the ClaimHub API (see docs/deployment.md).
+# Render builds backend/Dockerfile; MongoDB is on MongoDB Atlas; the web app is on Vercel.
+services:
+  - type: web
+    name: claimhub-api
+    runtime: docker
+    dockerContext: .
+    dockerfilePath: ./backend/Dockerfile
+    plan: free
+    region: singapore
+    healthCheckPath: /api/health
+    # Seeds the demo data once (only when the database is empty), then starts the API.
+    # The seeder refuses NODE_ENV=production because a full seed wipes data; --if-empty never does.
+    dockerCommand: sh -c "NODE_ENV=development node backend/dist/seed/index.js --if-empty && exec node backend/dist/server.js"
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false # Atlas connection string, entered in the Render dashboard
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 1d
+      - key: BCRYPT_ROUNDS
+        value: "10"
+      - key: CLIENT_URL
+        sync: false # the web app's public address, e.g. https://claimhub.vercel.app
+      - key: CORS_ORIGINS
+        sync: false # other addresses of the web app, comma-separated (optional)
+      - key: TRUST_PROXY
+        value: "1"
+      - key: MAX_UPLOAD_MB
+        value: "10"
+      # Password reset emails (optional; without SMTP_HOST the reset email is not sent)
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        sync: false
