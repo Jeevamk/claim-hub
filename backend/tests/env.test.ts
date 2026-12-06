@@ -24,6 +24,22 @@ describe("parseEnv", () => {
     expect(() => parseEnv({ ...valid, TRUST_PROXY: "-1" })).toThrowError(/TRUST_PROXY/);
   });
 
+  it("reads extra CORS origins from a comma-separated list", () => {
+    expect(parseEnv(valid).CORS_ORIGINS).toEqual([]);
+    expect(parseEnv({ ...valid, CORS_ORIGINS: " https://claimhub.vercel.app/, https://claims.example.com " }).CORS_ORIGINS).toEqual([
+      "https://claimhub.vercel.app",
+      "https://claims.example.com",
+    ]);
+    expect(() => parseEnv({ ...valid, CORS_ORIGINS: "not a url" })).toThrowError(/CORS_ORIGINS/);
+  });
+
+  it("treats empty variables as not set", () => {
+    const env = parseEnv({ ...valid, SMTP_HOST: "", SMTP_PORT: "", MAIL_FROM: "", CORS_ORIGINS: "" });
+    expect(env.SMTP_HOST).toBeUndefined();
+    expect(env).toMatchObject({ SMTP_PORT: 587, CORS_ORIGINS: [] });
+    expect(env.MAIL_FROM).toContain("no-reply");
+  });
+
   it("coerces PORT to a number", () => {
     expect(parseEnv({ ...valid, PORT: "8080" }).PORT).toBe(8080);
   });

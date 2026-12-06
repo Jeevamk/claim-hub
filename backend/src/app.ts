@@ -25,11 +25,14 @@ app.set("trust proxy", env.TRUST_PROXY);
 // Security headers
 app.use(helmet());
 
-// Frontend communication
+// Frontend communication. In Docker and development the web app calls /api on its own origin;
+// a hosted frontend (Vercel) calls the API directly, so its address must be listed here.
 app.use(
   cors({
-    origin: env.CLIENT_URL,
+    origin: [env.CLIENT_URL.replace(/\/+$/, ""), ...env.CORS_ORIGINS],
     credentials: true,
+    // Lets a cross-origin web app read download file names (documents, CSV exports)
+    exposedHeaders: ["Content-Disposition"],
   }),
 );
 

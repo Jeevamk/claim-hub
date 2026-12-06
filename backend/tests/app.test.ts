@@ -10,6 +10,22 @@ describe("app", () => {
     expect(res.body).toMatchObject({ success: true, data: { status: "ok", environment: "test" } });
   });
 
+  it("lets only the web app's origin call the API from another site", async () => {
+    const allowed = await request(app)
+      .options("/api/auth/login")
+      .set("Origin", "http://localhost:5173")
+      .set("Access-Control-Request-Method", "POST")
+      .set("Access-Control-Request-Headers", "authorization,content-type,x-organization-id");
+    expect(allowed.headers["access-control-allow-origin"]).toBe("http://localhost:5173");
+    expect(allowed.headers["access-control-allow-headers"]).toMatch(/x-organization-id/);
+
+    const download = await request(app).get("/api/health").set("Origin", "http://localhost:5173");
+    expect(download.headers["access-control-expose-headers"]).toBe("Content-Disposition");
+
+    const other = await request(app).get("/api/health").set("Origin", "https://evil.example");
+    expect(other.headers["access-control-allow-origin"]).toBeUndefined();
+  });
+
   it("returns a 404 envelope for unknown routes", async () => {
     const res = await request(app).get("/api/does-not-exist");
 

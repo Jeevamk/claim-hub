@@ -17,13 +17,20 @@ const envSchema = z.object({
   // Where uploaded claim documents are stored (local disk driver)
   UPLOAD_DIR: z.string().min(1).default("uploads"),
   MAX_UPLOAD_MB: z.coerce.number().positive().max(50).default(10),
+  // The web app's public address: allowed by CORS and used in emailed links
   CLIENT_URL: z.url().default("http://localhost:5173"),
+  // More web addresses allowed to call the API, comma-separated (e.g. the *.vercel.app address next to a custom domain)
+  CORS_ORIGINS: z
+    .string()
+    .optional()
+    .transform((value) => (value ?? "").split(",").map((origin) => origin.trim().replace(/\/+$/, "")).filter(Boolean))
+    .pipe(z.array(z.url())),
   // Number of reverse proxies in front of the API (nginx in Docker = 1). Lets Express
   // read the real client IP, so rate limits apply per user and not per proxy.
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
   // Outgoing email (password reset links). Without SMTP_HOST, emails are written to the server log instead.
   // Docker points this at Mailpit, a local inbox at http://localhost:8025.
-  SMTP_HOST: z.string().trim().optional().transform((value) => value || undefined),
+  SMTP_HOST: z.string().trim().optional(),
   SMTP_PORT: z.coerce.number().int().positive().default(587),
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
@@ -39,7 +46,8 @@ export type Env = z.infer<typeof envSchema>;
  * so a misconfigured deployment crashes at boot instead of at the first request.
  */
 export const parseEnv = (source: NodeJS.ProcessEnv): Env => {
-  const result = envSchema.safeParse(source);
+  // An empty variable (e.g. SMTP_PORT= in a hosting dashboard) means "not set", so its default applies
+  const result = envSchema.safeParse(Object.fromEntries(Object.entries(source).filter(([, value]) => value !== "")));
 
   if (!result.success) {
     const problems = result.error.issues
