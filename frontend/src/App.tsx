@@ -3,8 +3,10 @@ import { BrowserRouter, Route, Routes } from "react-router";
 import { SCREEN_ACCESS, type ScreenPath } from "@/auth/access";
 import { HomeRedirect, RedirectIfAuthenticated, RequireAuth, RequirePermission } from "@/auth/guards";
 import { AppShell } from "@/layout/AppShell";
+import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
+import { ResetPasswordPage } from "@/pages/ResetPasswordPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 
 // Screens load on first visit, so signing in does not download every page (and the form engine) up front
@@ -59,6 +61,16 @@ export const AppRoutes = () => (
         </RedirectIfAuthenticated>
       }
     />
+    <Route
+      path="/forgot-password"
+      element={
+        <RedirectIfAuthenticated>
+          <ForgotPasswordPage />
+        </RedirectIfAuthenticated>
+      }
+    />
+    {/* Open even when signed in: the link comes from an email */}
+    <Route path="/reset-password" element={<ResetPasswordPage />} />
     <Route element={<RequireAuth />}>
       <Route element={<AppShell />}>
         <Route index element={<HomeRedirect />} />

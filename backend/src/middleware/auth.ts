@@ -18,13 +18,17 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
   const header = req.headers.authorization;
   if (!header?.startsWith("Bearer ")) throw AppError.unauthorized();
 
-  const { sub } = verifyAccessToken(header.slice("Bearer ".length));
+  const { sub, iat } = verifyAccessToken(header.slice("Bearer ".length));
 
   const user = await runAsSystem(() =>
-    User.findById(sub).select("role organizationId isActive").lean(),
+    User.findById(sub).select("role organizationId isActive passwordChangedAt").lean(),
   );
   if (!user || !user.isActive) {
     throw new AppError(401, "ACCOUNT_INACTIVE", "Account is inactive or no longer exists");
+  }
+  // A password reset signs out every session that existed before it (JWT times are whole seconds)
+  if (user.passwordChangedAt && iat < Math.floor(user.passwordChangedAt.getTime() / 1000)) {
+    throw new AppError(401, "SESSION_EXPIRED", "Your password was changed. Please sign in again.");
   }
 
   const homeOrganizationId = user.organizationId ? String(user.organizationId) : null;
