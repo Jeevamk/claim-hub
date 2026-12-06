@@ -12,6 +12,8 @@ const ClaimDetailPage = lazy(() => import("@/features/claims/ClaimDetailPage").t
 const ClaimsQueuePage = lazy(() => import("@/features/claims/ClaimsQueuePage").then((m) => ({ default: m.ClaimsQueuePage })));
 const NewClaimPage = lazy(() => import("@/features/claims/NewClaimPage").then((m) => ({ default: m.NewClaimPage })));
 const ClaimFormPage = lazy(() => import("@/features/claims/ClaimFormPage").then((m) => ({ default: m.ClaimFormPage })));
+const FormsListPage = lazy(() => import("@/features/forms/FormsListPage").then((m) => ({ default: m.FormsListPage })));
+const FormBuilderPage = lazy(() => import("@/features/forms/builder/FormBuilderPage").then((m) => ({ default: m.FormBuilderPage })));
 const MyClaimsPage = lazy(() => import("@/features/claims/MyClaimsPage").then((m) => ({ default: m.MyClaimsPage })));
 const MyPoliciesPage = lazy(() => import("@/features/policies/MyPoliciesPage").then((m) => ({ default: m.MyPoliciesPage })));
 
@@ -27,7 +29,8 @@ const SCREENS: Array<{ path: string; title: string; permissions: Permission[]; p
   { path: "/my-policies", title: "My policies", permissions: ["policy:read_own"], element: <MyPoliciesPage /> },
   { path: "/policies", title: "Policies", permissions: ["policy:read"] },
   { path: "/products", title: "Products", permissions: ["product:manage"] },
-  { path: "/forms", title: "Forms", permissions: ["form:manage"] },
+  { path: "/forms", title: "Forms", permissions: ["form:manage"], element: <FormsListPage /> },
+  { path: "/forms/:id", title: "Form builder", permissions: ["form:manage"], element: <FormBuilderPage /> },
   { path: "/workflows", title: "Workflows", permissions: ["workflow:manage"] },
   { path: "/rules", title: "Business rules", permissions: ["rule:manage"] },
   { path: "/users", title: "Users", permissions: ["user:manage"] },
