@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { Copy, Trash2 } from "lucide-react";
-import { fieldKeySchema, type FormField, type FormSchema, type FormSection, type LeafField } from "@claimhub/shared";
+import { fieldKeySchema, type Expression, type FormField, type FormSchema, type FormSection, type LeafField } from "@claimhub/shared";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { fieldTargets } from "@/components/rules/ConditionEditor";
-import { CalculationEditor, ConditionEditor, OptionsEditor } from "./editors";
+import { CalculationEditor, ConditionEditor, OptionsEditor, RulesEditor } from "./editors";
 import { allKeys, FIELD_TYPE_LABELS, parentGroup } from "./model";
 
 interface Props {
@@ -91,6 +91,7 @@ export const FieldSettings = ({ schema, field, issues, onProp, onRename, onRemov
         <TabsList>
           <TabsTrigger value="basics">Basics</TabsTrigger>
           <TabsTrigger value="logic">Logic</TabsTrigger>
+          {field.type !== "group" && <TabsTrigger value="validation">Validation</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="basics" className="grid gap-3 pt-3">
@@ -227,6 +228,31 @@ export const FieldSettings = ({ schema, field, issues, onProp, onRename, onRemov
             </Field>
           )}
         </TabsContent>
+        {field.type !== "group" && (
+          <TabsContent value="validation" className="grid gap-4 pt-3">
+            {field.type === "text" && (
+              <div className="grid gap-2">
+                <Field id="field-pattern" label="Pattern (regular expression)" hint="e.g. ^[A-Z]{2}-\d{4}$ for a plate like AB-1234. Unsafe patterns are refused.">
+                  <Input id="field-pattern" value={String(f.pattern ?? "")} onChange={(e) => onProp("pattern", e.target.value)} className="font-mono text-xs" />
+                </Field>
+                {Boolean(f.pattern) && (
+                  <Field id="field-pattern-message" label="Message when it does not match">
+                    <Input id="field-pattern-message" value={String(f.patternMessage ?? "")} onChange={(e) => onProp("patternMessage", e.target.value)} placeholder="Use the format AB-1234" />
+                  </Field>
+                )}
+              </div>
+            )}
+            <div className="grid gap-2">
+              <p className="text-xs font-medium text-muted-foreground">Custom checks</p>
+              <RulesEditor
+                field={field}
+                rules={(field.rules ?? []) as Array<{ when?: Expression; assert: Expression; message: string }>}
+                onChange={(rules) => onProp("rules", rules)}
+                targets={fieldTargets([field, ...readable])}
+              />
+            </div>
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   );

@@ -201,7 +201,38 @@ export const ConditionEditor = ({
                 </option>
               ))}
             </Select>
-            {!NO_VALUE.includes(row.comparator) && <ValueInput target={target} row={row} onValue={(v) => setRow(index, { value: v })} />}
+            {!NO_VALUE.includes(row.comparator) && (
+              <div className="grid gap-1.5 sm:grid-cols-[9rem_1fr]">
+                <Select
+                  value={row.valueField !== undefined ? "field" : "value"}
+                  onChange={(e) =>
+                    setRow(
+                      index,
+                      e.target.value === "field"
+                        ? { valueField: targets.find((t) => t.key !== row.field)?.key ?? row.field, value: null }
+                        : { valueField: undefined, value: target ? defaultValue(target) : null },
+                    )
+                  }
+                  aria-label="Compare with"
+                >
+                  <option value="value">a value</option>
+                  <option value="field">another field</option>
+                </Select>
+                {row.valueField !== undefined ? (
+                  <Select value={row.valueField} onChange={(e) => setRow(index, { valueField: e.target.value })} aria-label="Other field">
+                    {targets
+                      .filter((t) => t.key !== row.field)
+                      .map((t) => (
+                        <option key={t.key} value={t.key}>
+                          {t.label}
+                        </option>
+                      ))}
+                  </Select>
+                ) : (
+                  <ValueInput target={target} row={row} onValue={(v) => setRow(index, { value: v })} />
+                )}
+              </div>
+            )}
           </div>
         );
       })}

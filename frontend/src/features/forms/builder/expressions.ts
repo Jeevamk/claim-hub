@@ -34,6 +34,8 @@ export interface ConditionRow {
   field: string;
   comparator: Comparator;
   value: string | number | boolean | null;
+  /** Compare with another field instead of a fixed value ("trip end >= trip start") */
+  valueField?: string;
 }
 
 export interface SimpleCondition {
@@ -44,7 +46,7 @@ export interface SimpleCondition {
 const rowToExpression = (row: ConditionRow): Expression => {
   if (row.comparator === "isEmpty") return op("isEmpty", v(row.field));
   if (row.comparator === "notEmpty") return op("not", op("isEmpty", v(row.field)));
-  return op(row.comparator, v(row.field), row.value as Expression);
+  return op(row.comparator, v(row.field), row.valueField ? v(row.valueField) : (row.value as Expression));
 };
 
 export const conditionToExpression = (condition: SimpleCondition): Expression | undefined => {
@@ -62,6 +64,8 @@ const parseRow = (expression: unknown): ConditionRow | null => {
   if (isOp(expression) && expression.args.length === 2 && COMPARATORS.some((c) => c.value === expression.op)) {
     const field = varName(expression.args[0]);
     const value = expression.args[1];
+    const otherField = varName(value);
+    if (field && otherField) return { field, comparator: expression.op as Comparator, value: null, valueField: otherField };
     if (field && (value === null || ["string", "number", "boolean"].includes(typeof value))) {
       return { field, comparator: expression.op as Comparator, value: value as ConditionRow["value"] };
     }

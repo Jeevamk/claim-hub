@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import type { Expression, FieldOption, FormField, LeafField } from "@claimhub/shared";
-import { JsonExpressionEditor } from "@/components/rules/ConditionEditor";
+import { ConditionEditor, JsonExpressionEditor, type ConditionTarget } from "@/components/rules/ConditionEditor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -9,7 +9,7 @@ import { calculationToExpression, parseCalculation, type Calculation } from "./e
 import { keyFromLabel } from "./model";
 
 // Condition and JSON editors are shared with products, workflows and business rules
-export { ConditionEditor, JsonExpressionEditor } from "@/components/rules/ConditionEditor";
+export { ConditionEditor, JsonExpressionEditor };
 
 /* --------------------------- calculation editor --------------------------- */
 
@@ -185,6 +185,80 @@ export const OptionsEditor = ({ options, onChange }: { options: FieldOption[]; o
         onClick={() => onChange([...options, { label: `Option ${options.length + 1}`, value: keyFromLabel(`Option ${options.length + 1}`, new Set(options.map((o) => o.value))) }])}
       >
         <Plus /> Add option
+      </Button>
+    </div>
+  );
+};
+
+/* ----------------------------- validation rules ----------------------------- */
+
+type FieldRule = { when?: Expression; assert: Expression; message: string };
+
+/**
+ * Custom checks on a field, e.g. "Trip end must be on or after trip start".
+ * Each rule: a condition that must hold, an optional "only check when", and
+ * the message the customer sees. The server runs the same checks on submit.
+ */
+export const RulesEditor = ({
+  field,
+  rules,
+  onChange,
+  targets,
+}: {
+  field: LeafField;
+  rules: FieldRule[];
+  onChange: (rules: FieldRule[] | undefined) => void;
+  targets: ConditionTarget[];
+}) => {
+  const write = (next: FieldRule[]) => onChange(next.length ? next : undefined);
+  const set = (index: number, patch: Partial<FieldRule>) => write(rules.map((r, i) => (i === index ? { ...r, ...patch } : r)));
+  const starter: Expression =
+    field.type === "number" || field.type === "date"
+      ? { op: ">=", args: [{ var: field.key }, field.type === "number" ? 0 : "2000-01-01"] }
+      : { op: "not", args: [{ op: "isEmpty", args: [{ var: field.key }] }] };
+
+  return (
+    <div className="grid gap-3">
+      {rules.length === 0 && <p className="text-xs text-muted-foreground">No custom checks. Add one to compare this answer with a value or another field.</p>}
+      {rules.map((rule, index) => (
+        <div key={index} className="grid gap-2 rounded-md border border-border p-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Check {index + 1}</span>
+            <Button variant="ghost" size="icon-sm" onClick={() => write(rules.filter((_, i) => i !== index))} aria-label={`Remove check ${index + 1}`}>
+              <Trash2 />
+            </Button>
+          </div>
+          <span className="text-xs text-muted-foreground">Must be true</span>
+          <ConditionEditor
+            id={`rule-${field.key}-${index}-assert`}
+            value={rule.assert}
+            onChange={(assert) => assert && set(index, { assert })}
+            targets={targets}
+            emptyText="Add the condition the answer must meet."
+          />
+          <span className="text-xs text-muted-foreground">Only check when (optional)</span>
+          <ConditionEditor
+            id={`rule-${field.key}-${index}-when`}
+            value={rule.when}
+            onChange={(when) => set(index, { when })}
+            targets={targets}
+            emptyText="Always checked."
+          />
+          <Input
+            value={rule.message}
+            onChange={(e) => set(index, { message: e.target.value })}
+            placeholder="Message shown to the customer"
+            aria-label={`Message for check ${index + 1}`}
+          />
+        </div>
+      ))}
+      <Button
+        variant="outline"
+        size="sm"
+        className="justify-self-start"
+        onClick={() => write([...rules, { assert: starter, message: `${field.label} is not valid` }])}
+      >
+        <Plus /> Add check
       </Button>
     </div>
   );

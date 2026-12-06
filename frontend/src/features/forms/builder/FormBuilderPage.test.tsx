@@ -75,6 +75,33 @@ describe("form builder", () => {
     expect(screen.getByRole("button", { name: /Publish/ })).toBeDisabled();
   });
 
+  it("adds a custom validation check that compares two fields, without writing code", async () => {
+    const calls = fakeApi({
+      "GET /auth/me": () => profile("org_admin", ADMIN),
+      "GET /forms/f1": () => record(),
+      "PUT /forms/f1/draft": () => ok({ form: { draft: { revision: 4 } }, issues: [] }),
+    });
+    const user = userEvent.setup();
+    open();
+
+    await user.click(await screen.findByRole("button", { name: /^Total/ }));
+    await user.click(screen.getByRole("tab", { name: "Validation" }));
+    await user.click(screen.getByRole("button", { name: /Add check/ }));
+    // "Total must be at least Repair"
+    await user.selectOptions(screen.getAllByLabelText("Compare with")[0], "field");
+    await user.selectOptions(screen.getByLabelText("Other field"), "repair");
+    const message = screen.getByLabelText("Message for check 1");
+    await user.clear(message);
+    await user.type(message, "Total cannot be less than the repair cost");
+    await user.click(screen.getByRole("button", { name: /Save draft/ }));
+
+    await waitFor(() => expect(calls.some((c) => c.method === "PUT")).toBe(true));
+    const saved = calls.find((c) => c.method === "PUT")!.body as { schema: { sections: Array<{ fields: Array<Record<string, unknown>> }> } };
+    expect(saved.schema.sections[0].fields[1].rules).toEqual([
+      { assert: { op: ">=", args: [{ var: "total" }, { var: "repair" }] }, message: "Total cannot be less than the repair cost" },
+    ]);
+  });
+
   it("refuses to overwrite someone else's save", async () => {
     fakeApi({
       "GET /auth/me": () => profile("org_admin", ADMIN),

@@ -88,6 +88,13 @@ describe("builder expressions", () => {
     expect(parseCondition(expression)).toEqual(condition);
   });
 
+  it("compares a field with another field, as validation rules need", () => {
+    const condition = { join: "and" as const, rows: [{ field: "tripEnd", comparator: ">=" as const, value: null, valueField: "tripStart" }] };
+    const expression = conditionToExpression(condition);
+    expect(expression).toEqual(op(">=", v("tripEnd"), v("tripStart")));
+    expect(parseCondition(expression)).toEqual(condition);
+  });
+
   it("leaves complex conditions to the JSON editor", () => {
     expect(parseCondition(op("and", op(">", op("+", v("a"), v("b")), 10)))).toBeNull();
   });

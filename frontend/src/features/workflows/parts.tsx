@@ -17,7 +17,9 @@ export const describeCondition = (expression: Expression | undefined, targets: C
       const target = targets.find((t) => t.key === row.field);
       const label = target?.label ?? row.field;
       const comparator = COMPARATORS.find((c) => c.value === row.comparator)?.label ?? row.comparator;
-      const value = target?.options?.find((o) => o.value === row.value)?.label ?? (typeof row.value === "boolean" ? (row.value ? "yes" : "no") : row.value);
+      const value = row.valueField
+        ? (targets.find((t) => t.key === row.valueField)?.label ?? row.valueField)
+        : (target?.options?.find((o) => o.value === row.value)?.label ?? (typeof row.value === "boolean" ? (row.value ? "yes" : "no") : row.value));
       return row.comparator === "isEmpty" || row.comparator === "notEmpty" ? `${label} ${comparator}` : `${label} ${comparator} ${value}`;
     })
     .join(parsed.join === "and" ? " and " : " or ");

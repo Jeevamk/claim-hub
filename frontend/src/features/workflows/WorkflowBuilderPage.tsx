@@ -13,7 +13,7 @@ import {
   type WorkflowDefinition,
   type WorkflowStage,
 } from "@claimhub/shared";
-import { catalogTargets, ConditionEditor } from "@/components/rules/ConditionEditor";
+import { catalogTargets, ConditionEditor, type ConditionTarget } from "@/components/rules/ConditionEditor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,12 +23,12 @@ import { Select } from "@/components/ui/select";
 import { IssueBar, PublishDialog, VersionsDialog } from "@/components/versioning/VersioningParts";
 import { useHistory } from "@/features/forms/builder/useHistory";
 import { ApiError, errorMessage } from "@/lib/api";
-import { useSaveWorkflowDraft, usePublishWorkflow, useWorkflowRecord, useWorkflowVersions, type WorkflowRecord } from "./api";
+import { useAnswerTargets, useSaveWorkflowDraft, usePublishWorkflow, useWorkflowRecord, useWorkflowVersions, type WorkflowRecord } from "./api";
 import { addStage, issueTarget, moveStage, removeStage, renameStage, targetName, updateStage } from "./model";
 import { FlowView, RoutesEditor } from "./parts";
 
 const ROLE_NAMES: Record<string, string> = { claims_officer: "Claims officer", reviewer: "Reviewer" };
-const targets = catalogTargets(WORKFLOW_CONTEXT_VARIABLES);
+const CATALOG_TARGETS = catalogTargets(WORKFLOW_CONTEXT_VARIABLES);
 
 export const WorkflowBuilderPage = () => {
   const { id = "" } = useParams();
@@ -55,6 +55,10 @@ const Builder = ({ record, onReload }: { record: WorkflowRecord; onReload: () =>
   const [versionsOpen, setVersionsOpen] = useState(false);
   const save = useSaveWorkflowDraft(record._id);
   const publish = usePublishWorkflow(record._id);
+  // Claim variables plus the answers of the forms whose products use this workflow,
+  // so routes can depend on submitted information ("incident type is theft")
+  const answerTargets = useAnswerTargets(record._id);
+  const targets = useMemo(() => [...CATALOG_TARGETS, ...answerTargets], [answerTargets]);
   const versions = useWorkflowVersions(record._id, versionsOpen);
 
   const dirty = JSON.stringify(definition) !== savedSnapshot;
@@ -157,6 +161,7 @@ const Builder = ({ record, onReload }: { record: WorkflowRecord; onReload: () =>
             ) : stage ? (
               <StageSettings
                 key={stage.key}
+                targets={targets}
                 definition={definition}
                 stage={stage}
                 issues={analysis.issues.filter((i) => issueTarget(definition, i) === stage.key).map((i) => i.message)}
@@ -208,6 +213,7 @@ const Builder = ({ record, onReload }: { record: WorkflowRecord; onReload: () =>
 };
 
 const StageSettings = ({
+  targets,
   definition,
   stage,
   issues,
@@ -216,6 +222,7 @@ const StageSettings = ({
   onMove,
   onRemove,
 }: {
+  targets: ConditionTarget[];
   definition: WorkflowDefinition;
   stage: WorkflowStage;
   issues: string[];

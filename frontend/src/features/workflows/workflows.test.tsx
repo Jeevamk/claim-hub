@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { analyzeWorkflow, type WorkflowDefinition } from "@claimhub/shared";
 import { fakeApi, ok, profile, renderPage } from "@/test/render";
@@ -77,6 +77,28 @@ describe("workflow builder", () => {
     await user.clear(screen.getByLabelText("Claim amount"));
     await user.type(screen.getByLabelText("Claim amount"), "25000");
     expect(screen.getByRole("list", { name: "Simulated path" })).toHaveTextContent("Senior approval");
+  });
+
+  it("offers the answers of the forms whose products use this workflow", async () => {
+    fakeApi({
+      "GET /auth/me": () => profile("org_admin", ["workflow:manage"]),
+      "GET /workflows/w1": () => record(),
+      "GET /products": () =>
+        ok([{ _id: "p1", formId: "f1", workflowId: "w1" }, { _id: "p2", formId: "f2", workflowId: "other" }], { page: 1, limit: 100, total: 2, totalPages: 1 }),
+      "GET /forms": () => ok([{ _id: "f1", name: "Motor", latestVersion: 2 }, { _id: "f2", name: "Home", latestVersion: 1 }], { page: 1, limit: 100, total: 2, totalPages: 1 }),
+      "GET /forms/f1/versions/2": () =>
+        ok({ schema: { sections: [{ key: "s", title: "S", fields: [{ key: "incidentType", label: "What happened?", type: "select", options: [{ value: "theft", label: "Theft" }] }] }] } }),
+      "GET /forms/f2/versions/1": () => ok({ schema: { sections: [{ key: "s", title: "S", fields: [{ key: "roofDamage", label: "Roof damage", type: "checkbox" }] }] } }),
+    });
+    const user = userEvent.setup();
+    renderPage(<WorkflowBuilderPage />, { path: "/workflows/w1", route: "/workflows/:id" });
+
+    // Officer review already routes on claim.amount; its condition field list now includes the linked form's answers
+    const fieldSelect = (await screen.findAllByLabelText("Field"))[0];
+    await waitFor(() => expect(within(fieldSelect).getByRole("option", { name: "Answer: What happened?" })).toBeInTheDocument());
+    expect(within(fieldSelect).queryByRole("option", { name: "Answer: Roof damage" })).not.toBeInTheDocument(); // another workflow's form
+    await user.selectOptions(fieldSelect, "answers.incidentType");
+    expect(screen.getAllByLabelText("Value")[0]).toHaveDisplayValue("Theft");
   });
 
   it("blocks publishing when routes form a loop", async () => {
