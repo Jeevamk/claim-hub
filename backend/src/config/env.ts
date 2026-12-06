@@ -18,6 +18,9 @@ const envSchema = z.object({
   UPLOAD_DIR: z.string().min(1).default("uploads"),
   MAX_UPLOAD_MB: z.coerce.number().positive().max(50).default(10),
   CLIENT_URL: z.url().default("http://localhost:5173"),
+  // Number of reverse proxies in front of the API (nginx in Docker = 1). Lets Express
+  // read the real client IP, so rate limits apply per user and not per proxy.
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
 });
 
 export type Env = z.infer<typeof envSchema>;

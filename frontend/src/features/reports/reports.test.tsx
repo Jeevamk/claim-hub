@@ -83,6 +83,8 @@ describe("reports", () => {
     const calls = fakeApi(routes);
     URL.createObjectURL = vi.fn(() => "blob:report");
     URL.revokeObjectURL = vi.fn();
+    // jsdom cannot follow a download link; the request and its filters are what matter here
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
     const user = userEvent.setup();
     renderPage(<ReportsPage />, { path: "/reports?type=vehicle" });
 
@@ -91,6 +93,7 @@ describe("reports", () => {
       const csv = calls.find((c) => c.search.get("format") === "csv");
       expect(csv?.search.get("insuranceType")).toBe("vehicle");
     });
+    await waitFor(() => expect(click).toHaveBeenCalledOnce());
   });
 });
 

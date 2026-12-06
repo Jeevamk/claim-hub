@@ -14,6 +14,9 @@ Object.defineProperty(window, "matchMedia", {
   }),
 });
 
+// jsdom does not lay out pages, so it has no scrolling; the claim form scrolls to the first error
+Element.prototype.scrollIntoView = function scrollIntoView() {};
+
 afterEach(() => {
   cleanup();
   localStorage.clear();
