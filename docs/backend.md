@@ -31,7 +31,7 @@ Modules: `auth`, `organizations`, `users`, `products`, `policies`, `forms`, `wor
 
 ## Configuration
 
-Validated with Zod when the process starts (`config/env.ts`); a bad value stops the server with every problem listed.
+Validated with Zod when the process starts (`config/env.ts`); a bad value stops the server with every problem listed. An empty value counts as not set, so its default applies.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -43,7 +43,8 @@ Validated with Zod when the process starts (`config/env.ts`); a bad value stops 
 | `BCRYPT_ROUNDS` | 12 | Password hashing cost (tests use 4) |
 | `UPLOAD_DIR` | uploads | Where documents are stored |
 | `MAX_UPLOAD_MB` | 10 | Largest accepted upload |
-| `CLIENT_URL` | http://localhost:5173 | Allowed CORS origin |
+| `CLIENT_URL` | http://localhost:5173 | The web app's public address: allowed by CORS and used in emailed links |
+| `CORS_ORIGINS` | (empty) | More web app addresses allowed by CORS, comma-separated (e.g. the `*.vercel.app` address next to a custom domain) |
 | `TRUST_PROXY` | 0 | Reverse proxies in front of the API (1 behind nginx) so rate limits use the real client IP |
 | `SMTP_HOST` | (empty) | Mail server for outgoing email. Empty: development prints emails to the log, production only warns. Docker: `mailpit` |
 | `SMTP_PORT` | 587 | Mail server port (Mailpit: 1025; 465 turns on TLS) |

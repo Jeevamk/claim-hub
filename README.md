@@ -69,6 +69,7 @@ Detailed guides live in [`docs/`](docs/README.md):
 | [Frontend](docs/frontend.md) | Structure, access control, data fetching, theming, renderer, builders, charts |
 | [API reference](docs/api.md) | Every endpoint with its permission, input and output |
 | [Development guide](docs/development.md) | Running, testing, adding features, Docker, CI, troubleshooting |
+| [Deployment](docs/deployment.md) | Hosting on Vercel (web app), Render (API) and MongoDB Atlas, then on your own domain |
 
 ---
 
@@ -139,7 +140,7 @@ The choices that shape the system, and what each one costs.
 
 11. **Reports are MongoDB aggregations.** The dashboard is one `$facet` query; data is computed where it lives instead of being loaded into Node. CSV cells that start with `=`, `+`, `-` or `@` are prefixed so spreadsheets never run them as formulas.
 
-12. **The frontend is Vite + React, not Next.js.** It is an application behind a login with no SEO or server rendering needs, and Vite consumes the shared package directly. The browser calls `/api` on its own origin (Vite proxy in development, nginx in Docker), so there is no CORS setup in production.
+12. **The frontend is Vite + React, not Next.js.** It is an application behind a login with no SEO or server rendering needs, and Vite consumes the shared package directly. The browser calls `/api` on its own origin (Vite proxy in development, nginx in Docker), so those setups need no CORS. The hosted setup (Vercel web app, Render API) sets `VITE_API_URL`, and the API allows only the web app's addresses (`CLIENT_URL`, `CORS_ORIGINS`).
 
 13. **The session token is kept in localStorage.** It keeps the API stateless and simple. *Trade-off:* an injected script could read it, where an httpOnly cookie could not; React escapes output and no third-party scripts load. Moving to a cookie session is the upgrade path.
 
@@ -157,7 +158,7 @@ The choices that shape the system, and what each one costs.
 | PDF claim exports (bonus) | Not required; CSV covers report exports | Render the claim page's data (answers by form version, timeline, documents list) server-side to PDF |
 | Reusable form templates (bonus) | Forms can be built quickly in the builder | A "templates" flag on forms and "create from template" copying the draft schema |
 | A drag-and-drop node diagram for workflows | The flow view, stage editor and simulator cover editing and checking; a canvas adds effort without new rules | Render the same definition as nodes and edges; the model functions already handle every edit |
-| Continuous deployment | No paid hosting is used; CI builds the Docker images | Push the images from CI to a registry and deploy them |
+| Paid hosting with persistent uploads | The free hosting in [docs/deployment.md](docs/deployment.md) (Vercel, Render, Atlas) has no persistent disk, so uploads are lost when the API restarts | A Render disk at `/app/uploads`, or object storage behind the `FileStorage` interface |
 | Notification emails/SMS, object storage, job queue | Local development scope (email itself exists, for password resets) | Plug-in points exist: `sendMail` called where notifications are created, the `FileStorage` interface, the escalation function |
 | Single sign-on, two-factor sign-in, admin-issued invitations | Need an identity provider or SMS service; the brief asks for email and password | Staff would sign in through the company's SSO; invitations would reuse the reset-link mechanism |
 | End-to-end browser tests | API and UI behaviour is covered by integration and component tests | Playwright against `docker compose` |
@@ -167,7 +168,7 @@ The choices that shape the system, and what each one costs.
 | Package | Tests | What they cover |
 | --- | --- | --- |
 | `packages/shared` | 95 | Expressions and their safety limits, form analysis (cycles, scopes, keys), form runtime and validation, workflow analysis and engine |
-| `backend` | 209 | Real HTTP requests (Supertest) against a real in-memory MongoDB replica set: permissions, password reset, organization isolation, versioning scenarios, concurrency conflicts, claim lifecycle, documents and file safety, reports, the full seeder |
+| `backend` | 212 | Real HTTP requests (Supertest) against a real in-memory MongoDB replica set: permissions, password reset, organization isolation, versioning scenarios, concurrency conflicts, claim lifecycle, documents and file safety, reports, the full seeder |
 | `frontend` | 68 | Sign-in, password reset and guards, API client, navigation by role, claim screens, the claim form (autosave, client checks, server errors), form and workflow builders, products, rules, users, dashboard, reports |
 
 Continuous integration (`.github/workflows/ci.yml`) runs type checking, all tests and the production build, then builds both Docker images.
