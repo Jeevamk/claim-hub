@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Outlet } from "react-router";
+import { Spinner } from "@/components/ui/feedback";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Logo } from "./Logo";
 import { SidebarNav } from "./Sidebar";
@@ -38,7 +39,15 @@ export const AppShell = () => {
 
         <main id="main" className="min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-6">
           <div className="mx-auto w-full max-w-[1400px]">
-            <Outlet />
+            <Suspense
+              fallback={
+                <div className="grid min-h-[40vh] place-items-center">
+                  <Spinner />
+                </div>
+              }
+            >
+              <Outlet />
+            </Suspense>
           </div>
         </main>
       </div>

@@ -1,3 +1,4 @@
+import { lazy, type ReactNode } from "react";
 import { BrowserRouter, Route, Routes } from "react-router";
 import type { Permission } from "@claimhub/shared";
 import { HomeRedirect, RedirectIfAuthenticated, RequireAuth, RequirePermission } from "@/auth/guards";
@@ -6,15 +7,22 @@ import { LoginPage } from "@/pages/LoginPage";
 import { ComingSoonPage, NotFoundPage } from "@/pages/PlaceholderPages";
 import { SettingsPage } from "@/pages/SettingsPage";
 
+// Screens load on first visit, so signing in does not download every page (and the form engine) up front
+const ClaimDetailPage = lazy(() => import("@/features/claims/ClaimDetailPage").then((m) => ({ default: m.ClaimDetailPage })));
+const ClaimsQueuePage = lazy(() => import("@/features/claims/ClaimsQueuePage").then((m) => ({ default: m.ClaimsQueuePage })));
+const MyClaimsPage = lazy(() => import("@/features/claims/MyClaimsPage").then((m) => ({ default: m.MyClaimsPage })));
+const MyPoliciesPage = lazy(() => import("@/features/policies/MyPoliciesPage").then((m) => ({ default: m.MyPoliciesPage })));
+
 /** Each screen with the permissions it needs (the same ones the API enforces). */
-const SCREENS: Array<{ path: string; title: string; permissions: Permission[]; platform?: boolean }> = [
+const SCREENS: Array<{ path: string; title: string; permissions: Permission[]; platform?: boolean; element?: ReactNode }> = [
   { path: "/organizations", title: "Organizations", permissions: ["organization:manage"], platform: true },
   { path: "/dashboard", title: "Dashboard", permissions: ["dashboard:view"] },
-  { path: "/claims", title: "Claims", permissions: ["claim:read_all"] },
-  { path: "/claims/assigned", title: "Assigned to me", permissions: ["claim:read_all"] },
+  { path: "/claims", title: "Claims", permissions: ["claim:read_all"], element: <ClaimsQueuePage /> },
+  { path: "/claims/assigned", title: "Assigned to me", permissions: ["claim:read_all"], element: <ClaimsQueuePage assignedOnly /> },
   { path: "/claims/new", title: "New claim", permissions: ["claim:create"] },
-  { path: "/my-claims", title: "My claims", permissions: ["claim:read_own"] },
-  { path: "/my-policies", title: "My policies", permissions: ["policy:read_own"] },
+  { path: "/claims/:id/edit", title: "Edit claim", permissions: ["claim:create"] },
+  { path: "/my-claims", title: "My claims", permissions: ["claim:read_own"], element: <MyClaimsPage /> },
+  { path: "/my-policies", title: "My policies", permissions: ["policy:read_own"], element: <MyPoliciesPage /> },
   { path: "/policies", title: "Policies", permissions: ["policy:read"] },
   { path: "/products", title: "Products", permissions: ["product:manage"] },
   { path: "/forms", title: "Forms", permissions: ["form:manage"] },
@@ -40,9 +48,11 @@ export const AppRoutes = () => (
         <Route index element={<HomeRedirect />} />
         {SCREENS.map((screen) => (
           <Route key={screen.path} element={<RequirePermission permissions={screen.permissions} platform={screen.platform} />}>
-            <Route path={screen.path} element={<ComingSoonPage title={screen.title} />} />
+            <Route path={screen.path} element={screen.element ?? <ComingSoonPage title={screen.title} />} />
           </Route>
         ))}
+        {/* Staff and customers share the claim page; the API returns 404 for claims they cannot see */}
+        <Route path="/claims/:id" element={<ClaimDetailPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
