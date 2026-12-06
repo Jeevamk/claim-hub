@@ -21,6 +21,15 @@ const envSchema = z.object({
   // Number of reverse proxies in front of the API (nginx in Docker = 1). Lets Express
   // read the real client IP, so rate limits apply per user and not per proxy.
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
+  // Outgoing email (password reset links). Without SMTP_HOST, emails are written to the server log instead.
+  // Docker points this at Mailpit, a local inbox at http://localhost:8025.
+  SMTP_HOST: z.string().trim().optional().transform((value) => value || undefined),
+  SMTP_PORT: z.coerce.number().int().positive().default(587),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  MAIL_FROM: z.string().min(3).default("ClaimHub <no-reply@claimhub.local>"),
+  // How long a password reset link works
+  RESET_TOKEN_TTL_MINUTES: z.coerce.number().int().min(5).max(24 * 60).default(30),
 });
 
 export type Env = z.infer<typeof envSchema>;
