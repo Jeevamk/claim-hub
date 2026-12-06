@@ -15,6 +15,7 @@ import {
 import { api } from "@/lib/api";
 import { useTheme } from "@/theme/ThemeProvider";
 import { Logo } from "./Logo";
+import { NotificationBell } from "./NotificationBell";
 
 export const ThemeToggle = () => {
   const { resolved, toggle } = useTheme();
@@ -112,7 +113,7 @@ const UserMenu = () => {
 };
 
 export const Topbar = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
-  const { user } = useAuth();
+  const { user, organization } = useAuth();
   return (
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-sidebar/95 px-3 backdrop-blur sm:px-4">
       <Button variant="ghost" size="icon-sm" className="lg:hidden" onClick={onOpenMenu} aria-label="Open menu">
@@ -121,6 +122,8 @@ export const Topbar = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
       <Logo />
       <div className="ml-auto flex items-center gap-1 sm:gap-2">
         {user?.role === "super_admin" && <OrganizationSwitcher />}
+        {/* Notifications belong to an organization (a Super Admin sees them once working in one) */}
+        {organization && <NotificationBell />}
         <ThemeToggle />
         <UserMenu />
       </div>
