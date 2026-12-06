@@ -4,6 +4,8 @@ import { AppError } from "./AppError";
 
 interface AccessTokenPayload {
   sub: string;
+  /** Issued at, in seconds */
+  iat: number;
 }
 
 /**
@@ -22,10 +24,10 @@ export const verifyAccessToken = (token: string): AccessTokenPayload => {
   try {
     // Pin the algorithm: never let the token header choose it
     const payload = jwt.verify(token, env.JWT_SECRET, { algorithms: ["HS256"] });
-    if (typeof payload === "string" || !payload.sub) {
+    if (typeof payload === "string" || !payload.sub || typeof payload.iat !== "number") {
       throw new AppError(401, "INVALID_TOKEN", "Invalid access token");
     }
-    return { sub: payload.sub };
+    return { sub: payload.sub, iat: payload.iat };
   } catch (error) {
     if (error instanceof AppError) throw error;
     if (error instanceof jwt.TokenExpiredError) {

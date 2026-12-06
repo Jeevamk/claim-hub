@@ -29,6 +29,12 @@ const userSchema = new Schema(
     // Users are deactivated, never deleted: audit logs and claims keep referencing them.
     isActive: { type: Boolean, default: true, required: true },
     lastLoginAt: { type: Date },
+    // Sign-ins issued before this moment are rejected (set when the password changes)
+    passwordChangedAt: { type: Date },
+    // Forgot-password link: only a SHA-256 hash of the token is stored, so a database
+    // leak does not hand out working links. A new request replaces the old one.
+    passwordResetTokenHash: { type: String, select: false },
+    passwordResetExpiresAt: { type: Date, select: false },
   },
   {
     timestamps: true,
@@ -36,6 +42,8 @@ const userSchema = new Schema(
     toJSON: {
       transform(_doc, ret: Record<string, unknown>) {
         delete ret.passwordHash;
+        delete ret.passwordResetTokenHash;
+        delete ret.passwordResetExpiresAt;
         return ret;
       },
     },
@@ -44,6 +52,7 @@ const userSchema = new Schema(
 
 userSchema.plugin(tenantPlugin);
 userSchema.index({ organizationId: 1, role: 1 });
+userSchema.index({ passwordResetTokenHash: 1 }, { unique: true, sparse: true });
 
 export type UserDoc = InferSchemaType<typeof userSchema>;
 
