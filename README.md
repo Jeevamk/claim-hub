@@ -15,7 +15,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Open **http://localhost:8080**. The first start seeds demo data (about 15 seconds); later starts keep your data.
+Open **http://localhost:8080**. The first start seeds demo data (about 15 seconds); later starts keep your data. Emails the app sends (password reset links) land in the Mailpit inbox at **http://localhost:8025**.
 
 ## Local development: 6 commands
 
@@ -30,7 +30,7 @@ npm run seed
 npm run dev
 ```
 
-Web app: http://localhost:5173 · API: http://localhost:5000/api. `npm run seed` **replaces all data** in the configured database and refuses to run when `NODE_ENV=production`.
+Web app: http://localhost:5173 · API: http://localhost:5000/api. `npm run seed` **replaces all data** in the configured database and refuses to run when `NODE_ENV=production`. Without an SMTP server, password reset emails are printed to the API log; to see them in an inbox instead, run `docker compose up -d mailpit` and set `SMTP_HOST=localhost` in `backend/.env`.
 
 ## Test logins
 
@@ -86,6 +86,7 @@ Detailed guides live in [`docs/`](docs/README.md):
 | Claim lifecycle | Draft with autosave → submit (validation, eligibility, documents, business rules) → workflow stages → approved or rejected, with information requests in between. |
 | Documents | Type detected from file content, per-slot accepted types, duplicate detection, access control, verification with reasons, staff-only internal comments. |
 | Audit and notifications | Every change audited (field-level differences) in the same transaction; in-app notifications for each step. |
+| Accounts | Sign in with a show/hide password button; *Forgot password?* emails a one-time link that expires in 30 minutes; a reset signs out every other session. |
 | Dashboard and reports | Headline figures, SLA deadlines, claim volume by period and status, per-product approval rates and processing times, CSV export; filters for date, insurance type, status and product. Search, filters and pagination run on the server. |
 
 ## Architecture
@@ -146,6 +147,8 @@ The choices that shape the system, and what each one costs.
 
 15. **The seeder runs claims through the real services.** Demo claims are drafted, given real uploaded files, submitted and decided through the same code as live use, so their audit trails, notifications and routing are genuine. History is backdated step by step for a believable timeline.
 
+16. **Forgot password sends a one-time link by email; Docker catches the email in Mailpit.** The token is 32 random bytes, only its SHA-256 hash is stored, it expires in 30 minutes, works once (one atomic update) and a new request replaces it. The request answers the same whether or not the email exists, and the work runs after the reply so timing does not tell either. A reset stamps `passwordChangedAt`, and tokens issued before it are refused, so every old session ends. Mailpit is a local SMTP inbox, so the real email path runs with no account or secret; production changes only the `SMTP_*` settings. *Cost:* one more container, and without SMTP (plain `npm run dev`) the link is printed to the API log.
+
 ### What I skipped, and why
 
 | Skipped | Why | How it would fit |
@@ -155,7 +158,8 @@ The choices that shape the system, and what each one costs.
 | Reusable form templates (bonus) | Forms can be built quickly in the builder | A "templates" flag on forms and "create from template" copying the draft schema |
 | A drag-and-drop node diagram for workflows | The flow view, stage editor and simulator cover editing and checking; a canvas adds effort without new rules | Render the same definition as nodes and edges; the model functions already handle every edit |
 | Continuous deployment | No paid hosting is used; CI builds the Docker images | Push the images from CI to a registry and deploy them |
-| Email/SMS delivery, object storage, job queue | Local development scope | Plug-in points exist: notification creation, the `FileStorage` interface, the escalation function |
+| Notification emails/SMS, object storage, job queue | Local development scope (email itself exists, for password resets) | Plug-in points exist: `sendMail` called where notifications are created, the `FileStorage` interface, the escalation function |
+| Single sign-on, two-factor sign-in, admin-issued invitations | Need an identity provider or SMS service; the brief asks for email and password | Staff would sign in through the company's SSO; invitations would reuse the reset-link mechanism |
 | End-to-end browser tests | API and UI behaviour is covered by integration and component tests | Playwright against `docker compose` |
 
 ## Testing
@@ -163,14 +167,15 @@ The choices that shape the system, and what each one costs.
 | Package | Tests | What they cover |
 | --- | --- | --- |
 | `packages/shared` | 95 | Expressions and their safety limits, form analysis (cycles, scopes, keys), form runtime and validation, workflow analysis and engine |
-| `backend` | 198 | Real HTTP requests (Supertest) against a real in-memory MongoDB replica set: permissions, organization isolation, versioning scenarios, concurrency conflicts, claim lifecycle, documents and file safety, reports, the full seeder |
-| `frontend` | 55 | Sign-in and guards, API client, navigation by role, claim screens, the claim form (autosave, client checks, server errors), form and workflow builders, products, rules, users, dashboard, reports |
+| `backend` | 209 | Real HTTP requests (Supertest) against a real in-memory MongoDB replica set: permissions, password reset, organization isolation, versioning scenarios, concurrency conflicts, claim lifecycle, documents and file safety, reports, the full seeder |
+| `frontend` | 68 | Sign-in, password reset and guards, API client, navigation by role, claim screens, the claim form (autosave, client checks, server errors), form and workflow builders, products, rules, users, dashboard, reports |
 
 Continuous integration (`.github/workflows/ci.yml`) runs type checking, all tests and the production build, then builds both Docker images.
 
 ## Security notes
 
 - Passwords hashed with bcrypt; login takes the same time for unknown emails; login is rate limited per client IP (`TRUST_PROXY=1` behind nginx so the real IP is used).
+- Password reset: one-time links stored as hashes, 30-minute expiry, the same answer for unknown emails, 5 requests per 15 minutes per IP, every older session signed out, a "password changed" email, and audit entries for the request and the reset.
 - Every input validated with Zod; unknown query filter keys are dropped; search input is regex-escaped; sort fields are allow-listed.
 - `helmet` security headers, CORS limited to the web app, 1 MB JSON bodies, size-limited uploads.
 - Audit log and published versions are append-only (updates and deletes are rejected by the model).
@@ -178,7 +183,7 @@ Continuous integration (`.github/workflows/ci.yml`) runs type checking, all test
 
 ## Known limits and next steps
 
-- Notifications are in-app only; email or SMS would plug in where they are created.
+- Notifications are in-app only; email (already used for password resets) or SMS would plug in where they are created.
 - SLA escalation runs on a timer in the API process (one instance assumed); several instances would need a job queue with a lock.
 - Documents are stored on a local volume; production would use object storage through the existing storage interface.
 - Session in localStorage (see decision 13); end-to-end browser tests are not yet included.

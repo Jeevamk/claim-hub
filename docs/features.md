@@ -135,6 +135,7 @@ The badge shows whether the product is *Accepting claims* (active, with a form a
 
 ## Everyone
 
+- **Sign in**: the eye button shows or hides the typed password. *Forgot password?* asks for the email and sends a link (in Docker it arrives in the Mailpit inbox at http://localhost:8025); the link opens *Choose a new password*, works once, expires in 30 minutes and signs the person out everywhere else.
 - **Notifications** (bell): unread count, the latest ten, click to open the claim, *Mark all read*; refreshed every minute.
 - **Theme**: sun/moon button, or *Settings → Appearance* for Light, Dark or System.
 - **Responsive**: sidebar on laptops; a menu drawer on tablets and phones; tables scroll sideways on narrow screens.

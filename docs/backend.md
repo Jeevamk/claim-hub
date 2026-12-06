@@ -45,6 +45,11 @@ Validated with Zod when the process starts (`config/env.ts`); a bad value stops 
 | `MAX_UPLOAD_MB` | 10 | Largest accepted upload |
 | `CLIENT_URL` | http://localhost:5173 | Allowed CORS origin |
 | `TRUST_PROXY` | 0 | Reverse proxies in front of the API (1 behind nginx) so rate limits use the real client IP |
+| `SMTP_HOST` | (empty) | Mail server for outgoing email. Empty: development prints emails to the log, production only warns. Docker: `mailpit` |
+| `SMTP_PORT` | 587 | Mail server port (Mailpit: 1025; 465 turns on TLS) |
+| `SMTP_USER`, `SMTP_PASS` | (empty) | Mail server login, if it needs one |
+| `MAIL_FROM` | ClaimHub <no-reply@claimhub.local> | Sender of outgoing email |
+| `RESET_TOKEN_TTL_MINUTES` | 30 | How long a password reset link works |
 
 ## Organization isolation
 
@@ -64,8 +69,14 @@ The guarantee: one organization never reads or changes another's data, without r
 ## Authentication and permissions
 
 - **Login** (`auth.service.ts`): bcrypt compare; unknown emails are compared against a dummy hash so timing does not reveal which emails exist; inactive users and suspended organizations are refused; 10 attempts per 15 minutes per IP (`express-rate-limit`).
-- **Token**: a JWT whose payload is only the user id (`sub`).
-- **Every request** (`middleware/auth.ts`): the user, role and organization status are reloaded, so deactivation and suspension apply immediately.
+- **Token**: a JWT whose payload is only the user id (`sub`) and when it was issued (`iat`).
+- **Every request** (`middleware/auth.ts`): the user, role and organization status are reloaded, so deactivation and suspension apply immediately. A token issued before the user's `passwordChangedAt` is refused (`SESSION_EXPIRED`).
+- **Forgot password** (`passwordReset.service.ts`, `utils/mailer.ts`):
+  - `POST /auth/forgot-password` replies at once with the same message for every email; the lookup and the email happen after the reply, so neither the answer nor its timing reveals which emails exist. Disabled users and suspended organizations get nothing.
+  - The token is 32 random bytes (base64url) in the link; the user document stores only its SHA-256 hash and expiry. A new request overwrites both, so only the newest link works.
+  - `POST /auth/reset-password` hashes the new password, then one `findOneAndUpdate` matches the token hash, expiry and active status, sets the password and `passwordChangedAt`, and removes the token: two requests with one link cannot both succeed.
+  - Audit entries `user.password_reset_requested` and `user.password_reset` are written for organization users (Super Admins have no organization log). A "password changed" email follows the reset.
+  - `sendMail` uses nodemailer over SMTP when `SMTP_HOST` is set; tests read the in-memory `outbox` instead.
 - **Permissions** (`modules/auth/permissions.ts`): routes call `authorize("product:manage")`, never check role names. The role → permission matrix is the single place to change what a role can do. Permission names are shared with the frontend through `@claimhub/shared`.
 - **Separation of duties**: the Organization Admin has no `claim:decide`; the workflow engine also refuses a person approving two stages of one claim.
 

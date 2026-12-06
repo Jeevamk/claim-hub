@@ -22,7 +22,7 @@ frontend/src
 │   ├── products/ rules/ users/ policies/ organizations/ audit/ reports/
 ├── hooks/                useListParams (filters in the URL), useDebouncedValue, useMediaQuery
 ├── lib/                  api client, session storage, formatting helpers
-├── pages/                login, settings, not found
+├── pages/                login, forgot password, reset password, settings, not found
 ├── styles/index.css      design tokens (light and dark)
 └── test/                 setup, renderPage + fakeApi helpers
 ```
@@ -50,6 +50,7 @@ Each feature folder holds its screens, its components and an `api.ts` with React
   - `RequireAuth`: sends signed-out visitors to the login page, remembering where they were;
   - `RedirectIfAuthenticated`: after sign-in, goes back to the remembered page **only if the new user may open it**, otherwise to their home page;
   - `RequirePermission`: a screen outside the role redirects home with a short message; a Super Admin without an organization sees "Choose an organization".
+- **Signed-out pages** share `layout/AuthLayout.tsx`. `/forgot-password` (signed-out only) posts the email and always shows *Check your email*; `/reset-password?token=…` (open even when signed in, because the link comes from an email) checks length and confirmation before posting, signs out a session in this browser after success and explains a used or expired link with *Request a new link*. Password boxes use `PasswordInput` (the eye button) from `components/ui/input.tsx`.
 - **Navigation** (`layout/navigation.ts`) builds the sidebar from permissions and role; labels follow the job (*Intake queue* for officers, *Review queue* for reviewers).
 
 These checks only shape the interface; the API authorizes every request.

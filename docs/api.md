@@ -27,6 +27,8 @@ Base URL: `/api` (in Docker, `http://localhost:8080/api`; in development, `http:
 | --- | --- | --- | --- | --- |
 | POST | /auth/login | anyone (10 per 15 min per IP) | `{ email, password }` | `{ token, user }` |
 | POST | /auth/register | anyone | `{ name, email, password, organizationSlug }` | `{ token, user }` (customer) |
+| POST | /auth/forgot-password | anyone (5 per 15 min per IP) | `{ email }` | 202 `{ message }`, always the same; emails a reset link if an active account exists |
+| POST | /auth/reset-password | anyone (10 per 15 min per IP) | `{ token, password }` | `{ message }`; 400 `INVALID_RESET_TOKEN` if the link is unknown, used or expired |
 | GET | /auth/me | signed in | | `{ user, organization, permissions }` |
 
 ## Organizations
