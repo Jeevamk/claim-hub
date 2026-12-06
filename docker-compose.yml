@@ -1,5 +1,9 @@
 name: claimhub
 
+# One command for the whole stack:  docker compose up --build
+# Then open http://localhost:8080 (demo data is seeded on first start).
+# For local development without containers, run only the database:  docker compose up -d mongo
+
 services:
   # Single-node replica set: required for MongoDB multi-document transactions,
   # which the API uses to keep claim changes and audit log entries atomic.
@@ -25,5 +29,62 @@ services:
       retries: 20
       start_period: 10s
 
+  # Seeds demo data once (skips if the database already has data), then exits
+  seed:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: claimhub-api
+    command: ["node", "backend/dist/seed/index.js", "--if-empty"]
+    environment:
+      # The seeder refuses to run with NODE_ENV=production (it can wipe data)
+      NODE_ENV: development
+      MONGODB_URI: mongodb://mongo:27017/claimhub?directConnection=true
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (copy .env.example)}
+      BCRYPT_ROUNDS: "10"
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    image: claimhub-api
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      NODE_ENV: production
+      PORT: "5000"
+      # directConnection: the replica set advertises localhost, which only the host can resolve
+      MONGODB_URI: mongodb://mongo:27017/claimhub?directConnection=true
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (copy .env.example)}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
+      CLIENT_URL: http://localhost:${WEB_PORT:-8080}
+      # nginx sits in front of the API
+      TRUST_PROXY: "1"
+      MAX_UPLOAD_MB: "10"
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      mongo:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   mongo-data:
+  uploads:

@@ -7,6 +7,8 @@
     "frontend"
   ],
   "scripts": {
+    "dev": "concurrently -k -n api,web -c cyan,magenta \"npm run dev -w claim-hub-backend\" \"npm run dev -w claim-hub-frontend\"",
+    "build": "npm run build --workspaces --if-present",
     "build:shared": "npm run build -w @claimhub/shared",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
@@ -14,5 +16,8 @@
   },
   "overrides": {
     "jsdom": "^26.1.0"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.5"
   }
 }

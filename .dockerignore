@@ -1,0 +1,16 @@
+# Built inside the image; never copy host builds or dependencies (they are OS-specific)
+**/node_modules
+**/dist
+**/coverage
+
+# Secrets and local data stay on the host
+**/.env
+**/.env.*
+!**/.env.example
+**/uploads
+
+.git
+.github
+.vscode
+.idea
+**/*.log
