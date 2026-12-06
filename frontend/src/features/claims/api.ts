@@ -132,10 +132,11 @@ export const useAddComment = () => {
 export const useUploadDocument = (claimId: string) => {
   const refresh = useRefreshClaims();
   return useMutation({
-    mutationFn: ({ file, documentKey }: { file: File; documentKey: string }) => {
+    mutationFn: ({ file, documentKey, fieldKey }: { file: File; documentKey: string; fieldKey?: string }) => {
       const body = new FormData();
       body.append("file", file);
       body.append("documentKey", documentKey);
+      if (fieldKey) body.append("fieldKey", fieldKey);
       return api.post<ClaimDocument>(`/claims/${claimId}/documents`, body);
     },
     onSuccess: () => {
@@ -160,4 +161,48 @@ export const openDocument = async (document: Pick<ClaimDocument, "_id" | "origin
   } catch (error) {
     toast.error(errorMessage(error));
   }
+};
+
+export const useDeleteDocument = () => {
+  const refresh = useRefreshClaims();
+  return useMutation({
+    mutationFn: (documentId: string) => api.delete(`/documents/${documentId}`),
+    onSuccess: () => refresh(),
+    onError: (error) => toast.error(errorMessage(error)),
+  });
+};
+
+/* ---------------------------- customer drafts ---------------------------- */
+
+export const useCreateDraft = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (policyId: string) => api.post<{ _id: string }>("/claims", { policyId }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: claimKeys.all }),
+    onError: (error) => toast.error(errorMessage(error)),
+  });
+};
+
+/** Draft saves: errors are handled by the form page (shown next to fields), so no toast here. */
+export const useSaveAnswers = (claimId: string) =>
+  useMutation({ mutationFn: (answers: Record<string, unknown>) => api.patch(`/claims/${claimId}/answers`, { answers }) });
+
+export const useSubmitClaim = (claimId: string) => {
+  const refresh = useRefreshClaims();
+  return useMutation({
+    mutationFn: () => api.post<{ claimNumber: string; status: string }>(`/claims/${claimId}/submit`),
+    onSuccess: () => refresh(),
+  });
+};
+
+export const useDeleteDraft = (claimId: string) => {
+  const refresh = useRefreshClaims();
+  return useMutation({
+    mutationFn: () => api.delete(`/claims/${claimId}`),
+    onSuccess: () => {
+      toast.success("Draft deleted");
+      return refresh();
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  });
 };

@@ -1,4 +1,4 @@
-import type { ClaimPriority, FormSchema, InsuranceType, Role } from "@claimhub/shared";
+import type { ClaimPriority, Expression, FormSchema, InsuranceType, Role } from "@claimhub/shared";
 
 export const CLAIM_STATUSES = ["draft", "in_review", "info_requested", "approved", "rejected"] as const;
 export type ClaimStatus = (typeof CLAIM_STATUSES)[number];
@@ -30,6 +30,16 @@ export interface ClaimSummary {
   assignedTo: Named | null;
 }
 
+/** A document a product asks for; `requiredWhen` makes it conditional (e.g. only for theft). */
+export interface ProductDocument {
+  key: string;
+  label: string;
+  description?: string;
+  acceptedTypes: string[];
+  mandatory: boolean;
+  requiredWhen?: Expression;
+}
+
 export interface InfoRequest {
   _id: string;
   message: string;
@@ -42,7 +52,7 @@ export interface ClaimRecord extends Omit<ClaimSummary, "productId" | "assignedT
   answers: Record<string, unknown>;
   formVersion: number;
   workflowVersion: number | null;
-  productId: Named & { code: string; insuranceType: InsuranceType };
+  productId: Named & { code: string; insuranceType: InsuranceType; requiredDocuments?: ProductDocument[] };
   policyId: { _id: string; policyNumber: string; startDate: string; endDate: string; sumInsured: number; status: string };
   assignedTo: (Named & { role: Role }) | null;
   workflow: { escalated: boolean; approvals: Array<{ userId: string; at: string }> } | null;
@@ -77,6 +87,8 @@ export interface ClaimDetail {
 export interface ClaimDocument {
   _id: string;
   documentKey: string;
+  /** Set when uploaded for a form file field */
+  fieldKey: string | null;
   originalName: string;
   mimeType: string;
   size: number;
