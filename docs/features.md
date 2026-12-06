@@ -72,7 +72,7 @@ The same list, limited to claims assigned to the user.
 Rules the workflow enforces: a stage may need several different approvers; one person cannot approve two stages of the same claim; a stage may require all documents to be verified before approval.
 
 ### Dashboard
-- Filters: date range, insurance type, product (one row, applied to everything).
+- Filters: date range, insurance type, status, product (one row, applied to everything).
 - Headline: claims waiting for a decision, claims submitted, approved amount, average time to decision.
 - *Where claims stand*: one bar split into approved, rejected and waiting.
 - *Deadlines*: overdue and due-soon counts and the ten most urgent claims.
@@ -101,6 +101,7 @@ The badge shows whether the product is *Accepting claims* (active, with a form a
 - **Build**: drag field types from the left onto a section (or click to add), drag the ⋮⋮ handle to reorder, ↑↓ to move with the keyboard; add and reorder sections.
 - **Field settings → Basics**: label, key, help text, required, limits (lengths, min/max, unit, whole numbers, date limits including *today*), choices.
 - **Field settings → Logic**: *Show only when*, *Also required when* (rows of field / comparison / value, joined by all or any) and *Calculated value* (add, subtract, multiply, total of a group column, days between dates, or a JSON formula).
+- **Field settings → Validation**: a pattern (regular expression) and its message for text fields, and custom checks: a condition that must hold (against a value or **another field**, e.g. *Trip end is at least Trip start*), an optional *only check when*, and the message the customer sees.
 - **Problems** are found on every change and listed at the top; the fields involved turn red. A circular calculation highlights every field in the loop and blocks publishing.
 - **Preview** shows the form exactly as customers see it, with *Check answers*.
 - **Save draft** (Ctrl+S), **Undo/Redo** (Ctrl+Z / Ctrl+Shift+Z), **Publish** with a change note, **Versions**. If someone else saved first you are told instead of overwriting their work.
@@ -108,7 +109,7 @@ The badge shows whether the product is *Accepting claims* (active, with a form a
 
 ### Workflows (workflow builder)
 - **Flow** on the left: *Claim submitted*, then each stage with its roles, approvals, SLA and routes in plain words.
-- **Stage settings** on the right: name, key, instructions; who works on it (claims officer and/or reviewer); approvals needed; approval condition and its message; routes on approval (*If / Else if / Otherwise*, the last never has a condition); rejection allowed and reason required; information requests allowed; SLA hours; escalation after N hours to extra roles.
+- **Stage settings** on the right: name, key, instructions; who works on it (claims officer and/or reviewer); approvals needed; approval condition and its message; routes on approval (*If / Else if / Otherwise*, the last never has a condition; conditions can use claim values, flags and the answers of the forms whose products use this workflow); rejection allowed and reason required; information requests allowed; SLA hours; escalation after N hours to extra roles.
 - **Try a claim**: enter an amount, insurance type, priority, flags and document status and see the path immediately.
 - Renaming a stage updates every route to it; deleting a stage reconnects its incoming routes.
 - Same draft, problems, undo, publish and versions behaviour as forms.
