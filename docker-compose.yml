@@ -9,7 +9,10 @@ services:
   # which the API uses to keep claim changes and audit log entries atomic.
   mongo:
     image: mongo:8
-    command: ["--replSet", "rs0", "--bind_ip_all"]
+    command: ["--replSet", "rs0", "--bind_ip_all", "--quiet"]
+    # The database logs every connection (the health check connects every 5 seconds), which
+    # buries the app's output; keep it out of `docker compose up` (see: docker compose logs mongo)
+    attach: false
     ports:
       - "27017:27017"
     volumes:
