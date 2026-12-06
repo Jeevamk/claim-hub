@@ -14,6 +14,11 @@ const NewClaimPage = lazy(() => import("@/features/claims/NewClaimPage").then((m
 const ClaimFormPage = lazy(() => import("@/features/claims/ClaimFormPage").then((m) => ({ default: m.ClaimFormPage })));
 const FormsListPage = lazy(() => import("@/features/forms/FormsListPage").then((m) => ({ default: m.FormsListPage })));
 const FormBuilderPage = lazy(() => import("@/features/forms/builder/FormBuilderPage").then((m) => ({ default: m.FormBuilderPage })));
+const ProductsPage = lazy(() => import("@/features/products/ProductsPage").then((m) => ({ default: m.ProductsPage })));
+const WorkflowsListPage = lazy(() => import("@/features/workflows/WorkflowsListPage").then((m) => ({ default: m.WorkflowsListPage })));
+const WorkflowBuilderPage = lazy(() => import("@/features/workflows/WorkflowBuilderPage").then((m) => ({ default: m.WorkflowBuilderPage })));
+const RulesPage = lazy(() => import("@/features/rules/RulesPage").then((m) => ({ default: m.RulesPage })));
+const UsersPage = lazy(() => import("@/features/users/UsersPage").then((m) => ({ default: m.UsersPage })));
 const MyClaimsPage = lazy(() => import("@/features/claims/MyClaimsPage").then((m) => ({ default: m.MyClaimsPage })));
 const MyPoliciesPage = lazy(() => import("@/features/policies/MyPoliciesPage").then((m) => ({ default: m.MyPoliciesPage })));
 
@@ -28,12 +33,13 @@ const SCREENS: Array<{ path: string; title: string; permissions: Permission[]; p
   { path: "/my-claims", title: "My claims", permissions: ["claim:read_own"], element: <MyClaimsPage /> },
   { path: "/my-policies", title: "My policies", permissions: ["policy:read_own"], element: <MyPoliciesPage /> },
   { path: "/policies", title: "Policies", permissions: ["policy:read"] },
-  { path: "/products", title: "Products", permissions: ["product:manage"] },
+  { path: "/products", title: "Products", permissions: ["product:manage"], element: <ProductsPage /> },
   { path: "/forms", title: "Forms", permissions: ["form:manage"], element: <FormsListPage /> },
   { path: "/forms/:id", title: "Form builder", permissions: ["form:manage"], element: <FormBuilderPage /> },
-  { path: "/workflows", title: "Workflows", permissions: ["workflow:manage"] },
-  { path: "/rules", title: "Business rules", permissions: ["rule:manage"] },
-  { path: "/users", title: "Users", permissions: ["user:manage"] },
+  { path: "/workflows", title: "Workflows", permissions: ["workflow:manage"], element: <WorkflowsListPage /> },
+  { path: "/workflows/:id", title: "Workflow builder", permissions: ["workflow:manage"], element: <WorkflowBuilderPage /> },
+  { path: "/rules", title: "Business rules", permissions: ["rule:manage"], element: <RulesPage /> },
+  { path: "/users", title: "Users", permissions: ["user:manage"], element: <UsersPage /> },
   { path: "/reports", title: "Reports", permissions: ["report:view"] },
   { path: "/audit", title: "Audit log", permissions: ["audit:read"] },
 ];
