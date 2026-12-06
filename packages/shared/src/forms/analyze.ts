@@ -18,6 +18,8 @@ export interface SchemaIssue {
     | "UNSAFE_PATTERN"
     | "TOO_MANY_FIELDS";
   message: string;
+  /** For circular dependencies: the keys of the fields in the loop (lets the builder highlight them) */
+  fields?: string[];
 }
 
 export type SchemaAnalysis =
@@ -297,7 +299,8 @@ export const analyzeFormSchema = (input: unknown): SchemaAnalysis => {
   // Only meaningful once every expression is well-formed
   if (expressionsValid) {
     for (const cycle of findCycles(buildDependencyGraph(index))) {
-      issues.push({ path: "sections", code: "CIRCULAR_DEPENDENCY", message: `Circular dependency: ${formatCycle(cycle)}` });
+      const fields = [...new Set(cycle.filter((node) => !node.startsWith("section:")).map((node) => node.split(":")[1]))];
+      issues.push({ path: "sections", code: "CIRCULAR_DEPENDENCY", message: `Circular dependency: ${formatCycle(cycle)}`, fields });
     }
   }
 

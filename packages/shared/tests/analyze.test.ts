@@ -103,6 +103,7 @@ describe("analyzeFormSchema", () => {
       expect(issues.length).toBeGreaterThan(0);
       expect(issues.every((i) => i.code === "CIRCULAR_DEPENDENCY")).toBe(true);
       expect(issues[0].message).toBe("Circular dependency: subtotal → total → subtotal");
+      expect(issues[0].fields?.sort()).toEqual(["subtotal", "total"]);
     });
 
     it("detects a field that calculates from itself", () => {
